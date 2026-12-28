@@ -1,3 +1,4 @@
+import { tidy } from '../model/format.ts'
 import type { PaymentStatus } from '../model/journey.ts'
 import type { Payer } from '../model/order.ts'
 
@@ -12,7 +13,7 @@ export function PayerCard({ payer, payment }: { payer: Payer; payment: PaymentSt
     <section className="card payer" aria-labelledby="payer-title">
       <div>
         <h2 id="payer-title">Плательщик</h2>
-        <p>{HINT[payment]}</p>
+        <p>{tidy(HINT[payment])}</p>
       </div>
       <dl>
         <div className="wide">

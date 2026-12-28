@@ -3,6 +3,7 @@ import { DemoBar } from './ui/DemoBar.tsx'
 import { Items } from './ui/Items.tsx'
 import { PayerCard } from './ui/PayerCard.tsx'
 import { PaymentCard } from './ui/PaymentCard.tsx'
+import { Stages } from './ui/Stages.tsx'
 import { StatusCard } from './ui/StatusCard.tsx'
 import { useJourney } from './useJourney.ts'
 
@@ -22,6 +23,7 @@ export function App() {
             <StatusCard state={state} order={order} onChoose={go} />
             <PaymentCard state={state} order={order} />
           </div>
+          <Stages state={state} />
           <Items state={state} order={order} />
           <PayerCard payer={order.payer} payment={state.payment} />
         </main>
