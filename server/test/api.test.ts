@@ -5,7 +5,7 @@ import source from '../../src/data/order.json' with { type: 'json' }
 import { DECISIONS, type Decision } from '../../src/model/decision.ts'
 import { STATES, type StateId } from '../../src/model/journey.ts'
 import { buildApp } from '../src/app.ts'
-import { createPool } from '../src/db.ts'
+import { createPool, inTransaction } from '../src/db.ts'
 import type { CreatedOrder, EventView, OrderView } from '../src/schemas.ts'
 
 const pool = createPool(inject('databaseUrl'))
@@ -23,9 +23,9 @@ afterAll(async () => {
 })
 
 // Лимиты считаются по адресу, поэтому у каждого посетителя в тестах он свой.
-let visitors = 0
+let visitorCount = 0
 class Visitor {
-  readonly ip = `10.0.${Math.floor(++visitors / 250)}.${(visitors % 250) + 1}`
+  readonly ip = `10.0.0.${++visitorCount}`
   id = ''
   token = ''
 
@@ -162,7 +162,7 @@ describe('решение покупателя', () => {
       from: state.id,
       decision,
       to: DECISIONS[decision],
-      allowed: state.choices.some((choice) => choice.to === DECISIONS[decision]),
+      allowed: state.choices.some((choice) => choice.decision === decision),
     })),
   ).filter(({ from, to }) => from !== to)
 
@@ -286,6 +286,7 @@ describe('запросы и защита', () => {
     expect(broken.statusCode).toBe(400)
     expect(broken.json()).toEqual({ code: 'bad_request', message: 'Не удалось разобрать запрос' })
     expect((await visitor.send('GET', '/api/orders/853933')).json().code).toBe('validation_error')
+    expect((await visitor.send('GET', '/api/orders/%zz')).json().code).toBe('bad_request')
   })
 
   it('ограничивает создание копий с одного адреса', async () => {
@@ -327,6 +328,16 @@ describe('служебное', () => {
     expect(response.json().code).toBe('database_unavailable')
     await broken.close()
     await deadPool.end()
+  })
+
+  it('обрыв соединения посреди транзакции не роняет сервер', async () => {
+    const interrupted = inTransaction(pool, async (client) => {
+      const { rows } = await client.query<{ pid: number }>('select pg_backend_pid() as pid')
+      await pool.query('select pg_terminate_backend($1)', [rows[0]!.pid])
+      await client.query('select pg_sleep(1)')
+    })
+    await expect(interrupted).rejects.toThrow()
+    expect((await app.inject('/api/health')).statusCode).toBe(200)
   })
 
   it('openapi.json в репозитории совпадает с кодом (обновить: npm test -- -u)', async () => {

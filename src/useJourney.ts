@@ -8,8 +8,9 @@ import {
   sendDemoState,
   type ServerOrder,
 } from './api.ts'
+import { DECISIONS, type Decision } from './model/decision.ts'
 import { getState, STATES, type JourneyState, type StateId } from './model/journey.ts'
-import { order as staticOrder, type Order } from './model/order.ts'
+import { staticOrder, type Order } from './model/order.ts'
 
 const urlState = () => new URLSearchParams(window.location.search).get('state')
 
@@ -27,59 +28,78 @@ export interface Journey {
   state: JourneyState
   order: Order
   connection: Connection
-  /** Идёт запрос к серверу. */
   busy: boolean
   /** Почему сервер отклонил последнее действие. */
   refusal: string
-  /** Решение покупателя. */
-  choose: (id: StateId) => void
-  /** Демо-переключатель. */
-  select: (id: StateId) => void
+  decide: (decision: Decision) => void
+  setDemoState: (id: StateId) => void
   retry: () => void
+}
+
+function animate(update: () => void) {
+  if (!document.startViewTransition) return update()
+  // Браузер вправе пропустить анимацию, например в скрытой вкладке. Экран обновится всё равно.
+  document.startViewTransition(() => flushSync(update)).ready.catch(() => {})
 }
 
 /** Состояние заявки повторяется в адресе: им можно поделиться, и работает кнопка «Назад». */
 export function useJourney(): Journey {
   const [state, setState] = useState(() => getState(urlState()))
   const [order, setOrder] = useState(staticOrder)
-  const [connection, setConnection] = useState<Connection>(hasApi() ? 'loading' : 'static')
+  const [connection, setConnection] = useState<Connection>(hasApi ? 'loading' : 'static')
   const [busy, setBusy] = useState(false)
   const [refusal, setRefusal] = useState('')
 
   // Запросы идут строго по очереди: ответы на быстрые нажатия не обгонят друг друга.
   const queue = useRef<Promise<void>>(Promise.resolve())
-  const online = useRef(false)
-  const shown = useRef(state.id)
+  // Запросу из очереди нужны значения на момент ответа, а не на момент нажатия.
+  const isOnline = useRef(false)
+  const queuedRequests = useRef(0)
+  const shownState = useRef(state.id)
 
   const show = useCallback((id: StateId, nextOrder: Order, nextConnection: Connection) => {
-    online.current = nextConnection === 'online'
-    shown.current = id
-    const update = () => {
+    isOnline.current = nextConnection === 'online'
+    shownState.current = id
+    animate(() => {
       setState(getState(id))
       setOrder(nextOrder)
       setConnection(nextConnection)
-    }
-    if (document.startViewTransition) {
-      // Браузер вправе пропустить анимацию, например в скрытой вкладке. Экран обновится всё равно.
-      document.startViewTransition(() => flushSync(update)).ready.catch(() => {})
-    } else {
-      update()
-    }
+    })
   }, [])
 
   const showFromServer = useCallback(
     (result: ServerOrder) => {
-      if (urlState() !== result.state) {
-        window.history.replaceState(null, '', stateHref(result.state))
-      }
+      window.history.replaceState({ fromServer: true }, '', stateHref(result.state))
       show(result.state, result.order, 'online')
     },
     [show],
   )
 
-  const run = useCallback(
-    (request: () => Promise<ServerOrder>) => {
+  const showOffline = useCallback(
+    (id: StateId) => {
+      window.history.replaceState(null, '', stateHref(id))
+      show(id, staticOrder, 'offline')
+    },
+    [show],
+  )
+
+  /** После отказа адрес уже новый, а экран ещё прежний: приводим оба к тому, что на сервере. */
+  const resync = useCallback(async () => {
+    const actual = await openOrder().catch(() => null)
+    if (actual) showFromServer(actual)
+    else window.history.replaceState({ fromServer: true }, '', stateHref(shownState.current))
+  }, [showFromServer])
+
+  const enqueue = useCallback(
+    (request: () => Promise<ServerOrder>, target?: StateId) => {
+      queuedRequests.current += 1
       queue.current = queue.current.then(async () => {
+        // Подключиться не вышло, пока действие ждало очереди: показываем его только на экране.
+        if (target && !isOnline.current) {
+          queuedRequests.current -= 1
+          showOffline(target)
+          return
+        }
         setBusy(true)
         setRefusal('')
         try {
@@ -88,61 +108,57 @@ export function useJourney(): Journey {
           const refused = error instanceof RequestRefused
           if (refused) setRefusal(error.message)
 
-          if (!refused || !online.current) {
-            // Сервер не ответил: кабинет остаётся рабочим на данных из сборки.
-            show(getState(urlState()).id, staticOrder, 'offline')
-          } else {
-            // Экран разошёлся с сервером: показываем то, что есть на самом деле.
-            const actual = await openOrder().catch(() => null)
-            if (actual) showFromServer(actual)
-            // Адрес уже сменился вслед за нажатием, а экран остался прежним: возвращаем и адрес.
-            else window.history.replaceState(null, '', stateHref(shown.current))
-          }
+          if (refused && isOnline.current) await resync()
+          else showOffline(target ?? getState(urlState()).id)
         } finally {
+          queuedRequests.current -= 1
           setBusy(false)
         }
       })
     },
-    [show, showFromServer],
+    [showFromServer, showOffline, resync],
   )
 
   const connect = useCallback(() => {
-    run(async () => {
+    enqueue(async () => {
       const opened = await openOrder()
       // Ссылка `?state=` обещает конкретное состояние, поэтому она важнее сохранённого.
-      const wanted = STATES.find((s) => s.id === urlState())?.id
+      // Но адрес, который мы сами записали вслед за сервером, — не просьба посетителя.
+      const wanted = window.history.state?.fromServer
+        ? undefined
+        : STATES.find((s) => s.id === urlState())?.id
       return wanted && wanted !== opened.state ? sendDemoState(wanted) : opened
     })
-  }, [run])
+  }, [enqueue])
 
-  /** Переводит заявку в состояние: через сервер, а без него — только на экране. */
-  const apply = useCallback(
+  const changeState = useCallback(
     (id: StateId, request: () => Promise<ServerOrder>) => {
-      if (online.current) run(request)
-      else show(id, staticOrder, hasApi() ? 'offline' : 'static')
+      if (isOnline.current || queuedRequests.current > 0) enqueue(request, id)
+      else show(id, staticOrder, hasApi ? 'offline' : 'static')
     },
-    [run, show],
+    [enqueue, show],
   )
 
-  const go = (id: StateId, request: () => Promise<ServerOrder>) => {
+  const changeStateAndUrl = (id: StateId, request: () => Promise<ServerOrder>) => {
     if (urlState() !== id) window.history.pushState(null, '', stateHref(id))
-    apply(id, request)
+    changeState(id, request)
   }
-  const select = (id: StateId) => go(id, () => sendDemoState(id))
-  const choose = (id: StateId) => go(id, () => sendDecision(id, state.id))
+  const setDemoState = (id: StateId) => changeStateAndUrl(id, () => sendDemoState(id))
+  const decide = (decision: Decision) =>
+    changeStateAndUrl(DECISIONS[decision], () => sendDecision(decision, state.id))
 
   useEffect(() => {
-    if (hasApi()) connect()
+    if (hasApi) connect()
   }, [connect])
 
   useEffect(() => {
     const onPopState = () => {
       const { id } = getState(urlState())
-      apply(id, () => sendDemoState(id))
+      changeState(id, () => sendDemoState(id))
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [apply])
+  }, [changeState])
 
-  return { state, order, connection, busy, refusal, choose, select, retry: connect }
+  return { state, order, connection, busy, refusal, decide, setDemoState, retry: connect }
 }

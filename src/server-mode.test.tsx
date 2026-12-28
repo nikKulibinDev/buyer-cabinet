@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DECISIONS, type Decision } from './model/decision.ts'
 import { getState, type StateId } from './model/journey.ts'
-import { order as staticOrder } from './model/order.ts'
+import { staticOrder } from './model/order.ts'
 
 /** Сервер в памяти. Настоящий проверяется отдельно, в server/test. */
 class FakeServer {
@@ -12,10 +12,13 @@ class FakeServer {
   down = false
   limited = false
   requests: string[] = []
+  /** Задержка ответа: пока она не закончилась, запрос «в пути». */
+  beforeAnswer = async () => {}
 
   fetch = async (url: string, init: RequestInit) => {
     const path = `${init.method} ${url.replace('http://api.test/api', '')}`
     this.requests.push(path)
+    await this.beforeAnswer()
     if (this.down) throw new TypeError('Failed to fetch')
     if (this.limited) {
       return Response.json({ code: 'rate_limited', message: 'Слишком много запросов' }, { status: 429 })
@@ -50,7 +53,6 @@ beforeEach(() => {
   vi.resetModules()
   vi.stubEnv('VITE_API_URL', 'http://api.test/api/')
   vi.stubGlobal('fetch', vi.fn(server.fetch))
-  Element.prototype.scrollTo = () => {}
   localStorage.clear()
   window.history.replaceState(null, '', '/')
 })
@@ -72,11 +74,13 @@ async function openPage(search = '') {
 /** Состояние узнаём по переключателю, а не по текстам карточек: тексты могут меняться. */
 const screenShows = (id: StateId) =>
   waitFor(() => {
-    const selected = screen.getAllByRole('link').find((link) => link.hasAttribute('aria-current'))
-    expect(selected?.textContent).toBe(getState(id).demoLabel)
+    const switcher = screen.getByRole('button', { name: /^Демо/ })
+    expect(switcher.textContent).toBe(`Демо${getState(id).demoLabel}`)
   })
 const serverData = () => screen.findByText(/853933-API/)
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const switchTo = (name: string) =>
+  fireEvent.click(screen.getByRole('link', { name, hidden: true }))
 
 describe('с сервером', () => {
   it('создаёт копию заявки один раз и показывает данные сервера', async () => {
@@ -98,7 +102,7 @@ describe('с сервером', () => {
     await screenShows('decision')
     press('Продолжить с 9 позициями')
     await screenShows('agreed')
-    fireEvent.click(screen.getByRole('link', { name: 'Отгружена' }))
+    switchTo('Отгружена')
     await screenShows('shipped')
 
     expect(server.requests).toEqual([
@@ -145,7 +149,7 @@ describe('с сервером', () => {
     await openPage()
     await screenShows('matching')
     server.limited = true
-    fireEvent.click(screen.getByRole('link', { name: 'Оплачена' }))
+    switchTo('Оплачена')
     await screen.findByText('Слишком много запросов')
     await screenShows('matching')
     expect(window.location.search).toBe('?state=matching')
@@ -155,12 +159,35 @@ describe('с сервером', () => {
     await openPage()
     await screenShows('matching')
     for (const name of ['Принята', 'Оплачена', 'Отгружена', 'Ждёт оплаты']) {
-      fireEvent.click(screen.getByRole('link', { name }))
+      switchTo(name)
     }
     await screenShows('agreed')
     await waitFor(() => expect(server.requests).toHaveLength(5))
     expect(server.state).toBe('agreed')
     expect(window.location.search).toBe('?state=agreed')
+  })
+
+  it('перезагрузка старой вкладки не отменяет решение, принятое в другой', async () => {
+    const oldTab = await openPage()
+    await screenShows('matching')
+    server.state = 'agreed'
+
+    oldTab.unmount()
+    vi.resetModules()
+    await openPage()
+    await screenShows('agreed')
+    expect(server.state).toBe('agreed')
+  })
+
+  it('«Назад» возвращает и экран, и заявку на сервере', async () => {
+    await openPage('?state=decision')
+    await screenShows('decision')
+    press('Искать дальше')
+    await screenShows('matching')
+
+    window.history.back()
+    await screenShows('decision')
+    await waitFor(() => expect(server.state).toBe('decision'))
   })
 })
 
@@ -178,6 +205,40 @@ describe('без сервера', () => {
     await serverData()
     await screenShows('agreed')
     expect(screen.queryByText(/Сервер недоступен/)).toBeNull()
+  })
+
+  it('решение, принятое во время переподключения, доходит до сервера', async () => {
+    server.down = true
+    await openPage('?state=decision')
+    await screen.findByText(/Сервер недоступен/)
+
+    server.down = false
+    let answer = () => {}
+    const delay = new Promise<void>((resolve) => (answer = resolve))
+    server.beforeAnswer = async () => {
+      if (server.requests.at(-1)?.startsWith('PUT')) await delay
+    }
+    press('Повторить')
+    await waitFor(() => expect(server.requests.at(-1)).toMatch('PUT'))
+    press('Продолжить с 9 позициями')
+    answer()
+
+    await waitFor(() => expect(server.requests.at(-1)).toMatch('decision'))
+    await screenShows('agreed')
+    expect(server.state).toBe('agreed')
+  })
+
+  it('пропал между двумя быстрыми нажатиями: на экране последнее', async () => {
+    await openPage()
+    await screenShows('matching')
+    server.beforeAnswer = async () => {
+      server.down = server.state === 'received'
+    }
+    switchTo('Принята')
+    switchTo('Отгружена')
+    await screen.findByText(/Сервер недоступен/)
+    await screenShows('shipped')
+    expect(window.location.search).toBe('?state=shipped')
   })
 
   it('пропал во время работы: действие видно на экране, об ошибке сказано', async () => {

@@ -1,6 +1,6 @@
-import { eta, positions, rub } from './format.ts'
+import { formatEta, positions, rub } from './format.ts'
 import type { JourneyState } from './journey.ts'
-import { isMatched, shippingGroups, totalKopecks, type Order } from './order.ts'
+import { isMatched, matchedCount, shippingGroups, totalKopecks, type Order } from './order.ts'
 
 export interface StatusCopy {
   headline: string
@@ -10,15 +10,15 @@ export interface StatusCopy {
   action: string
 }
 
-/** Тексты состояний. Все числа и названия берутся из заявки, в строках их нет. */
+/** Все числа и названия берутся из заявки, в строках их нет. */
 export function statusCopy(state: JourneyState, order: Order): StatusCopy {
   const all = order.items.length
-  const ready = order.items.filter(isMatched).length
+  const ready = matchedCount(order.items)
   const left = order.items.filter((item) => !isMatched(item))
   const leftNames = left.map((item) => `«${item.clientName}»`).join(', ')
   const total = rub(totalKopecks(order.items))
   const shipping = shippingGroups(order.items)
-    .map((group) => `${positions(group.count)} — ${eta(group.eta)}`)
+    .map((group) => `${positions(group.count)} — ${formatEta(group.eta)}`)
     .join(', ')
 
   switch (state.id) {
@@ -67,7 +67,6 @@ export function statusCopy(state: JourneyState, order: Order): StatusCopy {
   }
 }
 
-/** Почему в сумме не все позиции и может ли она измениться. */
 export function totalNote(state: JourneyState, order: Order): string {
   const left = order.items.filter((item) => !isMatched(item))
   const numbers = left.map((item) => `№\u00a0${item.id}`).join(', ')
@@ -76,10 +75,7 @@ export function totalNote(state: JourneyState, order: Order): string {
     : `Счёт выставлен на подобранные товары. У позиции ${numbers} ещё нет цены: когда она появится, сумма изменится, и мы обновим счёт.`
 }
 
-/**
- * Подсказки к отдельным позициям — наша редакторская пометка, в исходных данных их нет.
- * Нужны там, где поставщик уточнил то, чего покупатель не указывал.
- */
+/** Наши пометки, в исходных данных их нет: поставщик уточнил то, чего покупатель не указывал. */
 export const MATCH_NOTES: Record<number, string> = {
   8: 'В заявке не указан класс жёсткости. Предложен SN4, проверьте, что он подходит.',
 }

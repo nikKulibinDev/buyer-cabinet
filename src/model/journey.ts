@@ -1,9 +1,8 @@
+import type { Decision } from './decision.ts'
+
 /**
- * Путь заявки глазами покупателя.
- *
- * Обработка и оплата — две независимые оси: заявка может быть ещё в подборе,
- * когда счёт уже есть, а оплата не должна выглядеть этапом подбора.
- * Состояние прототипа — это точка на обеих осях.
+ * Обработка и оплата — две независимые оси: счёт бывает выставлен, пока подбор ещё идёт.
+ * Состояние заявки — это точка на обеих осях.
  */
 
 export const STAGES = [
@@ -18,22 +17,20 @@ export type StageId = (typeof STAGES)[number]['id']
 export type PaymentStatus = 'none' | 'unpaid' | 'paid'
 export type StateId = 'received' | 'matching' | 'decision' | 'agreed' | 'paid' | 'shipped'
 
-/** Что сейчас с позицией, у которой нет предложения. */
-export type PendingMode = 'queued' | 'searching' | 'notFound' | 'separate'
+/** Что сейчас с позицией, которую не подобрали вместе с остальными. */
+export type PendingMode = 'searching' | 'notFound' | 'separate'
 
 export interface JourneyState {
   id: StateId
-  /** Подпись в демо-переключателе. */
   demoLabel: string
   stage: StageId
   /** Этап ещё не начался и ждёт денег. */
   waitsForPayment?: boolean
   payment: PaymentStatus
-  pending: PendingMode
+  pending?: PendingMode
   /** Должен ли покупатель что-то сделать, чтобы заявка пошла дальше. */
   action: 'none' | 'optional' | 'required'
-  /** Куда покупатель может перевести заявку сам. */
-  choices: { label: string; to: StateId }[]
+  choices: { label: string; decision: Decision }[]
 }
 
 export const STATES: JourneyState[] = [
@@ -42,7 +39,6 @@ export const STATES: JourneyState[] = [
     demoLabel: 'Принята',
     stage: 'received',
     payment: 'none',
-    pending: 'queued',
     action: 'none',
     choices: [],
   },
@@ -53,7 +49,7 @@ export const STATES: JourneyState[] = [
     payment: 'unpaid',
     pending: 'searching',
     action: 'optional',
-    choices: [{ label: 'Продолжить с 9 позициями', to: 'agreed' }],
+    choices: [{ label: 'Продолжить с 9 позициями', decision: 'continue' }],
   },
   {
     id: 'decision',
@@ -63,8 +59,8 @@ export const STATES: JourneyState[] = [
     pending: 'notFound',
     action: 'required',
     choices: [
-      { label: 'Продолжить с 9 позициями', to: 'agreed' },
-      { label: 'Искать дальше', to: 'matching' },
+      { label: 'Продолжить с 9 позициями', decision: 'continue' },
+      { label: 'Искать дальше', decision: 'keep_searching' },
     ],
   },
   {
@@ -112,7 +108,7 @@ export function stageProgress(state: JourneyState, stage: StageId): StageProgres
   if (index < current) return 'done'
   if (index > current) return 'next'
   if (state.waitsForPayment) return 'waiting'
-  // Последний этап — это результат, а не процесс: дальше идти некуда.
+  // Последний этап — результат, а не процесс.
   return index === STAGES.length - 1 ? 'done' : 'current'
 }
 

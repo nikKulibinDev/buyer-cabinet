@@ -1,5 +1,4 @@
 import type { Journey } from '../useJourney.ts'
-import './server-notice.css'
 
 export function LoadingPage() {
   return (
@@ -11,7 +10,6 @@ export function LoadingPage() {
   )
 }
 
-/** Полоса внизу экрана: видна, только когда с сервером что-то не так или он долго отвечает. */
 export function ServerNotice({ journey }: { journey: Journey }) {
   const { connection, busy, refusal, retry } = journey
   const offline = connection === 'offline'

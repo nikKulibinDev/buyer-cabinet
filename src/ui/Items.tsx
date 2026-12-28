@@ -1,9 +1,10 @@
 import { MATCH_NOTES } from '../model/copy.ts'
-import { eta, positions, productName, rub, tidy } from '../model/format.ts'
+import { formatEta, positions, productName, rub, tidy } from '../model/format.ts'
 import { hasOffer, type JourneyState, type PendingMode } from '../model/journey.ts'
 import {
-  etaFromPayment,
+  allShipAfterPayment,
   isMatched,
+  matchedCount,
   totalKopecks,
   withoutAfterPayment,
   type MatchedItem,
@@ -16,7 +17,7 @@ interface Props {
   order: Order
 }
 
-const PENDING: Record<Exclude<PendingMode, 'queued'>, { title: string; text: string }> = {
+const PENDING_TEXT: Record<PendingMode, { title: string; text: string }> = {
   searching: { title: 'Ищем товар', text: 'Цена и срок появятся после подбора' },
   notFound: { title: 'Пока не нашли', text: 'Цены нет, в сумму позиция не входит' },
   separate: { title: 'Подбираем отдельно', text: 'В этот счёт позиция не входит' },
@@ -40,12 +41,12 @@ export function Items({ state, order }: Props) {
   )
 }
 
-/* Роли в таблицах заданы явно: на узком экране строки превращаются в карточки через CSS. */
+/* Роли заданы явно: на узком экране CSS меняет display, и без них скринридер потерял бы таблицу. */
 
-/** До подбора есть только список покупателя: пустые колонки цены и суммы не показываем. */
+/** До подбора колонки цены и суммы были бы пустыми, поэтому таблица отдельная. */
 function RequestTable({ order }: { order: Order }) {
   return (
-    <table role="table" className="table table-queued">
+    <table role="table" className="table table-request">
       <thead role="rowgroup">
         <tr role="row">
           <th role="columnheader" className="cell-id">
@@ -77,14 +78,14 @@ function RequestTable({ order }: { order: Order }) {
 }
 
 function OfferTable({ state, order }: Props) {
-  const ready = order.items.filter(isMatched).length
+  const ready = matchedCount(order.items)
   const shipped = state.stage === 'shipped'
-  const fromPayment = !shipped && etaFromPayment(order.items)
-  const etaLabel = fromPayment ? 'Отгрузка после\u00a0оплаты' : 'Отгрузка'
+  const afterPaymentInHeader = !shipped && allShipAfterPayment(order.items)
+  const etaLabel = afterPaymentInHeader ? 'Отгрузка после\u00a0оплаты' : 'Отгрузка'
   const etaText = (item: MatchedItem) => {
     if (shipped) return 'Отгружено'
     if (!item.shippingEta) return 'Срок уточняем'
-    return eta(fromPayment ? withoutAfterPayment(item.shippingEta) : item.shippingEta)
+    return formatEta(afterPaymentInHeader ? withoutAfterPayment(item.shippingEta) : item.shippingEta)
   }
 
   return (
@@ -123,9 +124,7 @@ function OfferTable({ state, order }: Props) {
               etaText={etaText(item)}
             />
           ) : (
-            state.pending !== 'queued' && (
-              <PendingRow key={item.id} item={item} mode={state.pending} />
-            )
+            state.pending && <PendingRow key={item.id} item={item} mode={state.pending} />
           ),
         )}
       </tbody>
@@ -185,8 +184,8 @@ function MatchedRow({ item, state, etaLabel, etaText }: MatchedRowProps) {
   )
 }
 
-function PendingRow({ item, mode }: { item: OrderItem; mode: Exclude<PendingMode, 'queued'> }) {
-  const pending = PENDING[mode]
+function PendingRow({ item, mode }: { item: OrderItem; mode: PendingMode }) {
+  const { title, text } = PENDING_TEXT[mode]
   return (
     <tr role="row" className={`row-pending row-${mode}`}>
       <td role="cell" className="cell-id">
@@ -196,13 +195,13 @@ function PendingRow({ item, mode }: { item: OrderItem; mode: Exclude<PendingMode
         {productName(item.clientName)}
       </td>
       <td role="cell" className="cell-offer" data-label="Мы предлагаем">
-        <span className="offer-name">{pending.title}</span>
+        <span className="offer-name">{title}</span>
       </td>
       <td role="cell" className="cell-qty num">
         {item.quantity}&nbsp;{item.unit}
       </td>
       <td role="cell" className="cell-pending" colSpan={3}>
-        {tidy(pending.text)}
+        {tidy(text)}
       </td>
     </tr>
   )

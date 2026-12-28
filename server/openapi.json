@@ -262,7 +262,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -290,7 +290,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -318,7 +318,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -346,7 +346,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -633,7 +633,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -661,7 +661,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -689,7 +689,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -717,7 +717,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -745,7 +745,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -810,7 +810,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -838,7 +838,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -866,7 +866,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -894,7 +894,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -922,7 +922,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -1037,7 +1037,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -1065,7 +1065,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -1093,7 +1093,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -1121,7 +1121,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -1369,7 +1369,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -1648,7 +1648,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -1676,7 +1676,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -1704,7 +1704,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {
@@ -1732,7 +1732,7 @@
                     "code": {
                       "type": "string",
                       "examples": [
-                        "transition_not_allowed"
+                        "order_changed"
                       ]
                     },
                     "message": {

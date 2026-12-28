@@ -1,11 +1,11 @@
-import { DECISIONS, type Decision } from './model/decision.ts'
+import type { Decision } from './model/decision.ts'
 import type { StateId } from './model/journey.ts'
 import type { Order } from './model/order.ts'
 
 /** Адрес задаётся при сборке. Пусто — интерфейс работает на статических данных. */
-const apiUrl = (): string => (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+const API_URL: string = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
-export const hasApi = () => apiUrl() !== ''
+export const hasApi = API_URL !== ''
 
 /** Дольше ждать незачем: без ответа кабинет откроется на статических данных. */
 const TIMEOUT_MS = 4_000
@@ -40,7 +40,7 @@ interface Access {
 let access: Access | null = null
 
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
-  const response = await fetch(apiUrl() + path, {
+  const response = await fetch(API_URL + path, {
     method,
     headers: {
       ...(access && { authorization: `Bearer ${access.token}` }),
@@ -65,7 +65,6 @@ function toServerOrder({ state, invoice, ...order }: OrderResponse): ServerOrder
   return { state, order: { ...order, invoice: invoice ?? { number: '', filename: '' } } }
 }
 
-// Хранилище бывает запрещено настройками браузера: тогда копия заявки живёт до перезагрузки.
 function loadAccess(): Access | null {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Access | null
@@ -78,7 +77,7 @@ function saveAccess(value: Access) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
   } catch {
-    // Работаем с тем, что в памяти.
+    // Хранилище запрещено настройками браузера: копия заявки живёт до перезагрузки.
   }
 }
 
@@ -89,7 +88,8 @@ export async function openOrder(): Promise<ServerOrder> {
     try {
       return await sendForOrder('GET', `/orders/${access.id}`)
     } catch (error) {
-      if (!(error instanceof RequestRefused) || error.status === 429) throw error
+      const orderIsGone = error instanceof RequestRefused && error.status !== 429
+      if (!orderIsGone) throw error
       access = null
     }
   }
@@ -100,13 +100,11 @@ export async function openOrder(): Promise<ServerOrder> {
   return toServerOrder(order)
 }
 
-/** Решение покупателя. Вместе с ним уходит состояние, которое он видел на экране. */
-export function sendDecision(to: StateId, expectedState: StateId): Promise<ServerOrder> {
-  const decision = (Object.keys(DECISIONS) as Decision[]).find((key) => DECISIONS[key] === to)
+/** `expectedState` — состояние, которое покупатель видел на экране. */
+export function sendDecision(decision: Decision, expectedState: StateId): Promise<ServerOrder> {
   return sendForOrder('POST', `/orders/${access?.id}/decision`, { decision, expectedState })
 }
 
-/** Демо-переключатель. Отдельный маршрут: в настоящем кабинете его не будет. */
 export function sendDemoState(state: StateId): Promise<ServerOrder> {
   return sendForOrder('PUT', `/demo/orders/${access?.id}/state`, { state })
 }

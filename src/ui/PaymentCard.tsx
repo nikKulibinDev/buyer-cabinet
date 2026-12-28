@@ -1,11 +1,14 @@
+import type { MouseEventHandler } from 'react'
 import { totalNote } from '../model/copy.ts'
 import { positions, rub, tidy } from '../model/format.ts'
 import { hasOffer, type JourneyState, type PaymentStatus } from '../model/journey.ts'
-import { isMatched, totalKopecks, type Order } from '../model/order.ts'
+import { matchedCount, totalKopecks, type Order } from '../model/order.ts'
 
 interface Props {
   state: JourneyState
   order: Order
+  /** Не задан — ссылка ведёт на файл из сборки. */
+  onDownload?: MouseEventHandler<HTMLAnchorElement>
 }
 
 const PAYMENT_LABEL: Record<PaymentStatus, string> = {
@@ -14,15 +17,14 @@ const PAYMENT_LABEL: Record<PaymentStatus, string> = {
   paid: 'Оплачено',
 }
 
-export function PaymentCard({ state, order }: Props) {
+export function PaymentCard({ state, order, onDownload }: Props) {
   const offered = hasOffer(state)
-  const ready = order.items.filter(isMatched).length
-  // Счёт есть и во время подбора, но торопить с оплатой нужно только после согласования.
-  const payNow = state.payment === 'unpaid' && state.waitsForPayment
+  const ready = matchedCount(order.items)
+  const payNow = state.waitsForPayment
 
   return (
     <section className="card payment" aria-labelledby="payment-title">
-      <div className="payment-main">
+      <div>
         <div className="payment-head">
           <h2 id="payment-title">Оплата</h2>
           <span className={payNow ? 'badge badge-due' : `badge badge-${state.payment}`}>
@@ -50,6 +52,7 @@ export function PaymentCard({ state, order }: Props) {
           <a
             className={payNow ? 'button button-main' : 'button'}
             href={`${import.meta.env.BASE_URL}${order.invoice.filename}`}
+            onClick={onDownload}
             download={`Счёт ${order.invoice.number}.pdf`}
           >
             Скачать счёт, PDF

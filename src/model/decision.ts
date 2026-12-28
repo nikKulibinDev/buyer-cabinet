@@ -1,6 +1,6 @@
 import type { StateId } from './journey.ts'
 
-/** Решения, которые покупатель принимает сам, и состояние, в которое они переводят заявку. */
+/** Решение покупателя и состояние, в которое оно переводит заявку. */
 export const DECISIONS = {
   continue: 'agreed',
   keep_searching: 'matching',

@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { runner } from 'node-pg-migrate'
+import { readConfig } from './config.ts'
 
 export async function migrate(databaseUrl: string, log: (message: string) => void = () => {}) {
   await runner({
@@ -12,6 +13,5 @@ export async function migrate(databaseUrl: string, log: (message: string) => voi
 }
 
 if (import.meta.main) {
-  if (!process.env.DATABASE_URL) throw new Error('Не задана переменная DATABASE_URL')
-  await migrate(process.env.DATABASE_URL, console.log)
+  await migrate(readConfig().databaseUrl, console.log)
 }
