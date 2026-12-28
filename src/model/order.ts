@@ -106,4 +106,15 @@ export function shippingGroups(items: OrderItem[]): { eta: string; count: number
   return [...groups].map(([eta, count]) => ({ eta, count }))
 }
 
+const AFTER_PAYMENT = ' после оплаты'
+
+/** Если все сроки считаются от оплаты, это можно сказать один раз, а не в каждой строке. */
+export function etaFromPayment(items: OrderItem[]): boolean {
+  return items.filter(isMatched).every((i) => i.shippingEta?.endsWith(AFTER_PAYMENT) ?? true)
+}
+
+export function withoutAfterPayment(eta: string): string {
+  return eta.endsWith(AFTER_PAYMENT) ? eta.slice(0, -AFTER_PAYMENT.length) : eta
+}
+
 export const order = parseOrder(raw)

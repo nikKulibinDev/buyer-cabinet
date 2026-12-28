@@ -2,9 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import raw from './data/order.json'
 import { statusCopy } from './model/copy.ts'
-import { positions, rub } from './model/format.ts'
+import { positions, rub, tidy } from './model/format.ts'
 import { DEFAULT_STATE, getState, hasOffer, STATES, stageProgress, STAGES } from './model/journey.ts'
-import { isMatched, order, parseOrder, shippingGroups, totalKopecks } from './model/order.ts'
+import { etaFromPayment, isMatched, order, parseOrder, shippingGroups, totalKopecks } from './model/order.ts'
 import { Items } from './ui/Items.tsx'
 import { PaymentCard } from './ui/PaymentCard.tsx'
 import { StatusCard } from './ui/StatusCard.tsx'
@@ -40,6 +40,19 @@ describe('данные заявки', () => {
       '21 позиция',
     ])
     expect(text(rub(150))).toBe('1,50 ₽')
+  })
+})
+
+describe('вёрстка текста', () => {
+  it('короткие слова держатся за следующее, тире — за предыдущее', () => {
+    expect(tidy('У позиции и в счёте — 5 дней')).toBe('У\u00a0позиции и\u00a0в\u00a0счёте\u00a0— 5 дней')
+  })
+
+  it('«после оплаты» уходит в заголовок, только если так у всех сроков', () => {
+    expect(etaFromPayment(order.items)).toBe(true)
+    const [first, ...rest] = order.items
+    const other = { ...first, shippingEta: '3 дня' } as typeof first
+    expect(etaFromPayment([other, ...rest])).toBe(false)
   })
 })
 

@@ -21,6 +21,11 @@ export function eta(text: string): string {
   return text.replace(/(\d)-(\d)/g, '$1–$2')
 }
 
+/** Короткое слово не висит в конце строки, тире не начинает новую. */
+export function tidy(text: string): string {
+  return text.replace(/(?<=^|[\s«(])([а-яё]{1,2})\s/gi, '$1\u00a0').replace(/\s—/g, '\u00a0—')
+}
+
 /** Не даёт оторвать единицу от числа при переносе: «3000 мм», «3 м». */
 export function productName(text: string): string {
   return text.replace(/(\d) (мм|м)(?=$|[\s,])/g, '$1\u00a0$2')

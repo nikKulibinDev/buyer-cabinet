@@ -1,0 +1,47 @@
+# Весь кабинет одной командой: `docker compose up --build`, затем http://localhost:8085
+name: buyer-cabinet
+
+x-app: &app
+  build: .
+  image: buyer-cabinet
+  environment:
+    DATABASE_URL: postgres://cabinet:${POSTGRES_PASSWORD:-local}@db:5432/cabinet
+    DEMO_MODE: 'true'
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cabinet
+      # Наружу база не открыта. Для сервера с доступом извне задайте свой пароль.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # Через TCP: при первом запуске база сначала поднимается только на локальном сокете.
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U cabinet]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *app
+    command: [node, server/src/migrate.ts]
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    restart: unless-stopped
+    ports:
+      - ${APP_PORT:-8085}:3000
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db:
