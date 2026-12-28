@@ -612,10 +612,9 @@ th.cell-eta {
   view-transition-name: demo-toggle;
 }
 
-.demo-label {
-  margin-right: 8px;
-  color: #b9c6c1;
-  font-weight: 400;
+.demo-toggle svg {
+  margin-left: 6px;
+  vertical-align: middle;
 }
 
 .demo-states {

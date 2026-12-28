@@ -74,8 +74,9 @@ async function openPage(search = '') {
 /** Состояние узнаём по переключателю, а не по текстам карточек: тексты могут меняться. */
 const screenShows = (id: StateId) =>
   waitFor(() => {
-    const switcher = screen.getByRole('button', { name: /^Демо/ })
-    expect(switcher.textContent).toBe(`Демо${getState(id).demoLabel}`)
+    const links = screen.getAllByRole('link', { hidden: true })
+    const selected = links.find((link) => link.hasAttribute('aria-current'))
+    expect(selected?.textContent).toBe(getState(id).demoLabel)
   })
 const serverData = () => screen.findByText(/853933-API/)
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))

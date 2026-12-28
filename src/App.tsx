@@ -39,7 +39,7 @@ export function App() {
         </footer>
       </div>
       <ServerNotice journey={journey} />
-      <DemoSwitcher current={state} onSelect={setDemoState} />
+      <DemoSwitcher current={state.id} onSelect={setDemoState} />
     </>
   )
 }
