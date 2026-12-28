@@ -22,7 +22,7 @@ export function ServerNotice({ journey }: { journey: Journey }) {
         <p className="server-busy">Связываемся с сервером…</p>
       ) : offline ? (
         <p>
-          {refusal || 'Сервер недоступен.'} Показываем учебные данные, выбор не отправляется.
+          {refusal || 'Сервер недоступен.'} Выбор не отправляется.
           <button type="button" onClick={retry}>
             Повторить
           </button>

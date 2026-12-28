@@ -4,10 +4,9 @@
 }
 
 .server-notice {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  left: 16px;
+  /* Прилипает к низу экрана, но в конце страницы занимает своё место и не закрывает подвал. */
+  position: sticky;
+  bottom: 0;
   z-index: 20;
   display: flex;
   justify-content: center;
@@ -19,6 +18,7 @@
   gap: 16px;
   align-items: center;
   max-width: 640px;
+  margin: 0 16px 16px;
   padding: 12px 20px;
   border-radius: 12px;
   background: var(--ink, #14211d);

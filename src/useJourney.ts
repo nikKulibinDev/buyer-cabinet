@@ -49,9 +49,11 @@ export function useJourney(): Journey {
   // Запросы идут строго по очереди: ответы на быстрые нажатия не обгонят друг друга.
   const queue = useRef<Promise<void>>(Promise.resolve())
   const online = useRef(false)
+  const shown = useRef(state.id)
 
   const show = useCallback((id: StateId, nextOrder: Order, nextConnection: Connection) => {
     online.current = nextConnection === 'online'
+    shown.current = id
     const update = () => {
       setState(getState(id))
       setOrder(nextOrder)
@@ -93,6 +95,8 @@ export function useJourney(): Journey {
             // Экран разошёлся с сервером: показываем то, что есть на самом деле.
             const actual = await openOrder().catch(() => null)
             if (actual) showFromServer(actual)
+            // Адрес уже сменился вслед за нажатием, а экран остался прежним: возвращаем и адрес.
+            else window.history.replaceState(null, '', stateHref(shown.current))
           }
         } finally {
           setBusy(false)

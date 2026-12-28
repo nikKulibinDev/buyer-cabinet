@@ -10,12 +10,16 @@ class FakeServer {
   state: StateId = 'matching'
   known = false
   down = false
+  limited = false
   requests: string[] = []
 
   fetch = async (url: string, init: RequestInit) => {
     const path = `${init.method} ${url.replace('http://api.test/api', '')}`
     this.requests.push(path)
     if (this.down) throw new TypeError('Failed to fetch')
+    if (this.limited) {
+      return Response.json({ code: 'rate_limited', message: 'Слишком много запросов' }, { status: 429 })
+    }
 
     const body = init.body ? JSON.parse(init.body as string) : {}
     const order = () => ({ ...staticOrder, id: 'order-1', number: '853933-API', state: this.state })
@@ -27,6 +31,7 @@ class FakeServer {
     if (!this.known || new Headers(init.headers).get('authorization') !== 'Bearer secret') {
       return Response.json({ code: 'order_not_found', message: 'Заявка не найдена' }, { status: 404 })
     }
+    if (path.endsWith('/invoice')) return new Response('%PDF')
     if (path.startsWith('PUT')) this.state = body.state
     if (path.endsWith('/decision')) {
       if (this.state !== body.expectedState) {
@@ -54,6 +59,7 @@ afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 /** Новая загрузка страницы: ключ к заявке берётся из хранилища, а не из памяти. */
@@ -120,6 +126,29 @@ describe('с сервером', () => {
     await openPage()
     await screenShows('matching')
     expect(server.requests).toEqual(['GET /orders/old', 'POST /demo/orders'])
+  })
+
+  it('счёт скачивает через API, а не из сборки', async () => {
+    await openPage()
+    await screenShows('matching')
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:invoice')
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    fireEvent.click(screen.getByRole('link', { name: /Скачать счёт/ }))
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce())
+    expect(server.requests.at(-1)).toBe('GET /orders/order-1/invoice')
+    expect(createUrl).toHaveBeenCalledOnce()
+    expect(saved.mock.contexts[0]).toMatchObject({ download: 'Счёт DEMO-853933.pdf' })
+  })
+
+  it('при отказе из-за лимита экран и адрес остаются прежними', async () => {
+    await openPage()
+    await screenShows('matching')
+    server.limited = true
+    fireEvent.click(screen.getByRole('link', { name: 'Оплачена' }))
+    await screen.findByText('Слишком много запросов')
+    await screenShows('matching')
+    expect(window.location.search).toBe('?state=matching')
   })
 
   it('быстрые нажатия применяются по порядку', async () => {
