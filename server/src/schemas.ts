@@ -89,7 +89,7 @@ export const DecisionBody = Type.Object(
 export const StateBody = Type.Object({ state: State }, { additionalProperties: false })
 
 export const ErrorBody = Type.Object({
-  code: Type.String({ examples: ['transition_not_allowed'] }),
+  code: Type.String({ examples: ['order_changed'] }),
   message: Type.String({ examples: ['Заявка уже изменилась'] }),
 })
 

@@ -618,7 +618,7 @@ th.cell-eta {
   border-radius: 12px;
   background: var(--ink);
   color: #fff;
-  font-size: 15px;
+  font-size: var(--t-small);
   pointer-events: auto;
 }
 

@@ -4,7 +4,12 @@ import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
-import Fastify, { type FastifyError, type FastifyServerOptions } from 'fastify'
+import Fastify, {
+  type FastifyError,
+  type FastifyReply,
+  type FastifyRequest,
+  type FastifyServerOptions,
+} from 'fastify'
 import type { Pool } from 'pg'
 import { ApiError } from './errors.ts'
 import { buyerRoutes, demoRoutes } from './routes.ts'
@@ -19,30 +24,34 @@ export interface AppOptions {
   logger?: FastifyServerOptions['logger']
 }
 
+function sendError(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
+  if (error instanceof ApiError) {
+    return reply.code(error.statusCode).send({ code: error.code, message: error.message })
+  }
+  if (error.validation) {
+    return reply.code(400).send({ code: 'validation_error', message: error.message })
+  }
+  if (error.statusCode && error.statusCode < 500) {
+    return reply
+      .code(error.statusCode)
+      .send({ code: 'bad_request', message: 'Не удалось разобрать запрос' })
+  }
+  request.log.error(error)
+  return reply.code(500).send({ code: 'internal_error', message: 'Ошибка на сервере' })
+}
+
 export async function buildApp(options: AppOptions) {
   const { pool } = options
   const app = Fastify({
     logger: options.logger ?? false,
     trustProxy: options.trustProxy,
+    // Ошибки до выбора маршрута, например неверный адрес, в setErrorHandler не попадают.
+    frameworkErrors: sendError,
     // По умолчанию Fastify молча приводит типы и выбрасывает лишние поля. Лучше честный отказ.
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
   })
 
-  app.setErrorHandler<FastifyError>((error, request, reply) => {
-    if (error instanceof ApiError) {
-      return reply.code(error.statusCode).send({ code: error.code, message: error.message })
-    }
-    if (error.validation) {
-      return reply.code(400).send({ code: 'validation_error', message: error.message })
-    }
-    if (error.statusCode && error.statusCode < 500) {
-      return reply
-        .code(error.statusCode)
-        .send({ code: 'bad_request', message: 'Не удалось разобрать запрос' })
-    }
-    request.log.error(error)
-    return reply.code(500).send({ code: 'internal_error', message: 'Ошибка на сервере' })
-  })
+  app.setErrorHandler(sendError)
   app.setNotFoundHandler((_request, reply) =>
     reply.code(404).send({ code: 'route_not_found', message: 'Такого адреса нет' }),
   )
@@ -92,7 +101,7 @@ export async function buildApp(options: AppOptions) {
         max: 120,
         timeWindow: '1 minute',
         errorResponseBuilder: () =>
-          new ApiError(429, 'rate_limited', 'Слишком много запросов, подождите минуту'),
+          new ApiError(429, 'rate_limited', 'Слишком много запросов, подождите минуту.'),
       })
       api.addHook('onSend', async (_request, reply) => {
         reply.header('cache-control', 'no-store')
