@@ -1,9 +1,9 @@
 import type { MouseEvent } from 'react'
-import { STATES, type JourneyState, type StateId } from '../model/journey.ts'
+import { STATES, type StateId } from '../model/journey.ts'
 import { stateHref } from '../useJourney.ts'
 
 interface Props {
-  current: JourneyState
+  current: StateId
   onSelect: (id: StateId) => void
 }
 
@@ -19,8 +19,10 @@ export function DemoSwitcher({ current, onSelect }: Props) {
   return (
     <aside aria-label="Демо">
       <button type="button" className="demo-toggle" popoverTarget="demo-states">
-        <span className="demo-label">Демо</span>
-        {current.demoLabel}
+        Демо: сменить состояние
+        <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true">
+          <path d="M1 7l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2" />
+        </svg>
       </button>
       <nav id="demo-states" className="demo-states" popover="auto" aria-label="Состояние заявки">
         <p>Состояние заявки</p>
@@ -28,7 +30,7 @@ export function DemoSwitcher({ current, onSelect }: Props) {
           <a
             key={state.id}
             href={stateHref(state.id)}
-            aria-current={state === current ? 'true' : undefined}
+            aria-current={state.id === current ? 'true' : undefined}
             onClick={(event) => onClick(event, state.id)}
           >
             {state.demoLabel}
