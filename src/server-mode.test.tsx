@@ -53,7 +53,6 @@ beforeEach(() => {
   vi.resetModules()
   vi.stubEnv('VITE_API_URL', 'http://api.test/api/')
   vi.stubGlobal('fetch', vi.fn(server.fetch))
-  Element.prototype.scrollTo = () => {}
   localStorage.clear()
   window.history.replaceState(null, '', '/')
 })
@@ -75,12 +74,13 @@ async function openPage(search = '') {
 /** Состояние узнаём по переключателю, а не по текстам карточек: тексты могут меняться. */
 const screenShows = (id: StateId) =>
   waitFor(() => {
-    const selected = screen.getAllByRole('link').find((link) => link.hasAttribute('aria-current'))
-    expect(selected?.textContent).toBe(getState(id).demoLabel)
+    const switcher = screen.getByRole('button', { name: /^Демо/ })
+    expect(switcher.textContent).toBe(`Демо${getState(id).demoLabel}`)
   })
 const serverData = () => screen.findByText(/853933-API/)
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
-const switchTo = (name: string) => fireEvent.click(screen.getByRole('link', { name }))
+const switchTo = (name: string) =>
+  fireEvent.click(screen.getByRole('link', { name, hidden: true }))
 
 describe('с сервером', () => {
   it('создаёт копию заявки один раз и показывает данные сервера', async () => {
