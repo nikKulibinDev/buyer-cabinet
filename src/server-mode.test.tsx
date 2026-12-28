@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DECISIONS, type Decision } from './model/decision.ts'
-import type { StateId } from './model/journey.ts'
+import { getState, type StateId } from './model/journey.ts'
 import { order as staticOrder } from './model/order.ts'
 
 /** Сервер в памяти. Настоящий проверяется отдельно, в server/test. */
@@ -63,31 +63,37 @@ async function openPage(search = '') {
   return render(<App />)
 }
 
-const headline = (name: string) => screen.findByRole('heading', { name })
+/** Состояние узнаём по переключателю, а не по текстам карточек: тексты могут меняться. */
+const screenShows = (id: StateId) =>
+  waitFor(() => {
+    const selected = screen.getAllByRole('link').find((link) => link.hasAttribute('aria-current'))
+    expect(selected?.textContent).toBe(getState(id).demoLabel)
+  })
+const serverData = () => screen.findByText(/853933-API/)
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
 describe('с сервером', () => {
   it('создаёт копию заявки один раз и показывает данные сервера', async () => {
     const page = await openPage()
     expect(screen.getByText('Загружаем заявку…')).toBeTruthy()
-    await headline('Заявка № 853933-API')
+    await serverData()
     page.unmount()
 
     vi.resetModules()
     server.state = 'agreed'
     window.history.replaceState(null, '', '/')
     await openPage()
-    await headline('Состав согласован, ждём оплату')
+    await screenShows('agreed')
     expect(server.requests).toEqual(['POST /demo/orders', 'GET /orders/order-1'])
   })
 
   it('решение покупателя уходит в API покупателя, переключатель — в демо', async () => {
     await openPage('?state=decision')
-    await headline('Нужно ваше решение')
+    await screenShows('decision')
     press('Продолжить с 9 позициями')
-    await headline('Состав согласован, ждём оплату')
+    await screenShows('agreed')
     fireEvent.click(screen.getByRole('link', { name: 'Отгружена' }))
-    await headline('Заказ отгружен')
+    await screenShows('shipped')
 
     expect(server.requests).toEqual([
       'POST /demo/orders',
@@ -100,11 +106,11 @@ describe('с сервером', () => {
 
   it('если заявка уже изменилась, объясняет это и показывает настоящее состояние', async () => {
     await openPage('?state=decision')
-    await headline('Нужно ваше решение')
+    await screenShows('decision')
     server.state = 'paid'
     press('Продолжить с 9 позициями')
 
-    await headline('Оплата получена, готовим отгрузку')
+    await screenShows('paid')
     await screen.findByText('Заявка уже изменилась')
     expect(window.location.search).toBe('?state=paid')
   })
@@ -112,17 +118,17 @@ describe('с сервером', () => {
   it('удалённую копию заменяет новой', async () => {
     localStorage.setItem('buyer-cabinet', JSON.stringify({ id: 'old', token: 'old' }))
     await openPage()
-    await headline('Подобрали 9 из 10')
+    await screenShows('matching')
     expect(server.requests).toEqual(['GET /orders/old', 'POST /demo/orders'])
   })
 
   it('быстрые нажатия применяются по порядку', async () => {
     await openPage()
-    await headline('Подобрали 9 из 10')
+    await screenShows('matching')
     for (const name of ['Принята', 'Оплачена', 'Отгружена', 'Ждёт оплаты']) {
       fireEvent.click(screen.getByRole('link', { name }))
     }
-    await headline('Состав согласован, ждём оплату')
+    await screenShows('agreed')
     await waitFor(() => expect(server.requests).toHaveLength(5))
     expect(server.state).toBe('agreed')
     expect(window.location.search).toBe('?state=agreed')
@@ -133,36 +139,36 @@ describe('без сервера', () => {
   it('недоступен при открытии: кабинет работает на данных из сборки, потом подключается', async () => {
     server.down = true
     await openPage('?state=decision')
-    await headline('Нужно ваше решение')
+    await screenShows('decision')
     await screen.findByText(/Сервер недоступен/)
     press('Продолжить с 9 позициями')
-    await headline('Состав согласован, ждём оплату')
+    await screenShows('agreed')
 
     server.down = false
     press('Повторить')
-    await headline('Заявка № 853933-API')
-    await headline('Состав согласован, ждём оплату')
+    await serverData()
+    await screenShows('agreed')
     expect(screen.queryByText(/Сервер недоступен/)).toBeNull()
   })
 
   it('пропал во время работы: действие видно на экране, об ошибке сказано', async () => {
     await openPage()
-    await headline('Подобрали 9 из 10')
+    await screenShows('matching')
     server.down = true
     press('Продолжить с 9 позициями')
-    await headline('Состав согласован, ждём оплату')
+    await screenShows('agreed')
     await screen.findByText(/Сервер недоступен/)
   })
 
   it('адрес API не задан: ни одного запроса и никаких сообщений', async () => {
     vi.stubEnv('VITE_API_URL', '')
     await openPage('?state=decision')
-    await headline('Нужно ваше решение')
+    await screenShows('decision')
     press('Искать дальше')
-    await headline('Подобрали 9 из 10')
+    await screenShows('matching')
 
     window.history.back()
-    await headline('Нужно ваше решение')
+    await screenShows('decision')
     expect(server.requests).toEqual([])
     expect(screen.queryByText(/Сервер|сервер/)).toBeNull()
   })
