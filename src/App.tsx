@@ -1,26 +1,30 @@
-import { order } from './model/order.ts'
+import { downloadFromServer } from './invoice.ts'
 import { DemoBar } from './ui/DemoBar.tsx'
 import { Items } from './ui/Items.tsx'
 import { PayerCard } from './ui/PayerCard.tsx'
 import { PaymentCard } from './ui/PaymentCard.tsx'
 import { Stages } from './ui/Stages.tsx'
 import { StatusCard } from './ui/StatusCard.tsx'
+import { LoadingPage, ServerNotice } from './ui/ServerNotice.tsx'
 import { useJourney } from './useJourney.ts'
 
 export function App() {
-  const [state, go] = useJourney()
+  const journey = useJourney()
+  const { state, order, connection, choose, select } = journey
+
+  if (connection === 'loading') return <LoadingPage />
 
   return (
     <>
-      <DemoBar current={state.id} onSelect={go} />
+      <DemoBar current={state.id} onSelect={select} />
       <div className="page">
         <header className="page-head">
           <h1>Заявка № {order.number}</h1>
           <p>{order.payer.name}</p>
         </header>
-        <main>
+        <main onClick={connection === 'online' ? downloadFromServer : undefined}>
           <div className="summary">
-            <StatusCard state={state} order={order} onChoose={go} />
+            <StatusCard state={state} order={order} onChoose={choose} />
             <PaymentCard state={state} order={order} />
           </div>
           <Stages state={state} />
@@ -31,6 +35,7 @@ export function App() {
           Учебный прототип. Компании, реквизиты и счёт вымышлены, оплачивать счёт нельзя.
         </footer>
       </div>
+      <ServerNotice journey={journey} />
     </>
   )
 }

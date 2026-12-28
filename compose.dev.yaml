@@ -1,0 +1,22 @@
+# База для разработки и тестов API: `docker compose -f compose.dev.yaml up -d --wait`.
+# Доступна только с этого компьютера, пароль нужен лишь для формы.
+name: buyer-cabinet-dev
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: cabinet
+      POSTGRES_PASSWORD: local
+    ports:
+      - 127.0.0.1:54329:5432
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U cabinet]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db:
