@@ -215,13 +215,17 @@ describe('без сервера', () => {
     server.down = false
     let answer = () => {}
     const delay = new Promise<void>((resolve) => (answer = resolve))
-    server.beforeAnswer = () => delay
+    server.beforeAnswer = async () => {
+      if (server.requests.at(-1)?.startsWith('PUT')) await delay
+    }
     press('Повторить')
+    await waitFor(() => expect(server.requests.at(-1)).toMatch('PUT'))
     press('Продолжить с 9 позициями')
     answer()
 
-    await waitFor(() => expect(server.state).toBe('agreed'))
+    await waitFor(() => expect(server.requests.at(-1)).toMatch('decision'))
     await screenShows('agreed')
+    expect(server.state).toBe('agreed')
   })
 
   it('пропал между двумя быстрыми нажатиями: на экране последнее', async () => {
