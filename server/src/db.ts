@@ -19,6 +19,11 @@ export async function inTransaction<T>(
 ): Promise<T> {
   const client = await pool.connect()
   let broken: Error | undefined
+  // Занятое соединение пул не слушает: без обработчика обрыв посреди транзакции завершил бы процесс.
+  const onError = (error: Error) => {
+    broken = error
+  }
+  client.on('error', onError)
   try {
     await client.query('begin')
     const result = await work(client)
@@ -31,6 +36,7 @@ export async function inTransaction<T>(
     throw error
   } finally {
     // Соединение, на котором не прошёл rollback, в пул не возвращаем.
+    client.off('error', onError)
     client.release(broken)
   }
 }

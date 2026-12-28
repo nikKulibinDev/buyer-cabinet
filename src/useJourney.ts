@@ -49,6 +49,7 @@ export function useJourney(): Journey {
   // Запросы идут строго по очереди: ответы на быстрые нажатия не обгонят друг друга.
   const queue = useRef<Promise<void>>(Promise.resolve())
   const online = useRef(false)
+  const pending = useRef(0)
   const shown = useRef(state.id)
 
   const show = useCallback((id: StateId, nextOrder: Order, nextConnection: Connection) => {
@@ -69,17 +70,30 @@ export function useJourney(): Journey {
 
   const showFromServer = useCallback(
     (result: ServerOrder) => {
-      if (urlState() !== result.state) {
-        window.history.replaceState(null, '', stateHref(result.state))
-      }
+      window.history.replaceState({ fromServer: true }, '', stateHref(result.state))
       show(result.state, result.order, 'online')
     },
     [show],
   )
 
+  const showOffline = useCallback(
+    (id: StateId) => {
+      window.history.replaceState(null, '', stateHref(id))
+      show(id, staticOrder, 'offline')
+    },
+    [show],
+  )
+
   const run = useCallback(
-    (request: () => Promise<ServerOrder>) => {
+    (request: () => Promise<ServerOrder>, target?: StateId) => {
+      pending.current += 1
       queue.current = queue.current.then(async () => {
+        // Подключиться не вышло, пока действие ждало очереди: показываем его только на экране.
+        if (target && !online.current) {
+          pending.current -= 1
+          showOffline(target)
+          return
+        }
         setBusy(true)
         setRefusal('')
         try {
@@ -90,27 +104,30 @@ export function useJourney(): Journey {
 
           if (!refused || !online.current) {
             // Сервер не ответил: кабинет остаётся рабочим на данных из сборки.
-            show(getState(urlState()).id, staticOrder, 'offline')
+            showOffline(target ?? getState(urlState()).id)
           } else {
             // Экран разошёлся с сервером: показываем то, что есть на самом деле.
             const actual = await openOrder().catch(() => null)
             if (actual) showFromServer(actual)
             // Адрес уже сменился вслед за нажатием, а экран остался прежним: возвращаем и адрес.
-            else window.history.replaceState(null, '', stateHref(shown.current))
+            else window.history.replaceState({ fromServer: true }, '', stateHref(shown.current))
           }
         } finally {
+          pending.current -= 1
           setBusy(false)
         }
       })
     },
-    [show, showFromServer],
+    [showOffline, showFromServer],
   )
 
   const connect = useCallback(() => {
     run(async () => {
       const opened = await openOrder()
       // Ссылка `?state=` обещает конкретное состояние, поэтому она важнее сохранённого.
-      const wanted = STATES.find((s) => s.id === urlState())?.id
+      const wanted = window.history.state?.fromServer
+        ? undefined
+        : STATES.find((s) => s.id === urlState())?.id
       return wanted && wanted !== opened.state ? sendDemoState(wanted) : opened
     })
   }, [run])
@@ -118,7 +135,7 @@ export function useJourney(): Journey {
   /** Переводит заявку в состояние: через сервер, а без него — только на экране. */
   const apply = useCallback(
     (id: StateId, request: () => Promise<ServerOrder>) => {
-      if (online.current) run(request)
+      if (online.current || pending.current > 0) run(request, id)
       else show(id, staticOrder, hasApi() ? 'offline' : 'static')
     },
     [run, show],
