@@ -251,6 +251,23 @@ describe('без сервера', () => {
     await screen.findByText(/Сервер недоступен/)
   })
 
+  it('пропал перед скачиванием: счёт скачивается из сборки', async () => {
+    await openPage()
+    await screenShows('matching')
+    const createUrl = vi.spyOn(URL, 'createObjectURL')
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    server.down = true
+
+    fireEvent.click(screen.getByRole('link', { name: /Скачать счёт/ }))
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce())
+    expect(server.requests.at(-1)).toBe('GET /orders/order-1/invoice')
+    expect(createUrl).not.toHaveBeenCalled()
+    expect(saved.mock.contexts[0]).toMatchObject({
+      href: expect.stringMatching(/\/invoice-demo\.pdf$/),
+      download: 'Счёт DEMO-853933.pdf',
+    })
+  })
+
   it('адрес API не задан: ни одного запроса и никаких сообщений', async () => {
     vi.stubEnv('VITE_API_URL', '')
     await openPage('?state=decision')
