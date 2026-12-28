@@ -23,9 +23,9 @@ afterAll(async () => {
 })
 
 // Лимиты считаются по адресу, поэтому у каждого посетителя в тестах он свой.
-let visitors = 0
+let visitorCount = 0
 class Visitor {
-  readonly ip = `10.0.${Math.floor(++visitors / 250)}.${(visitors % 250) + 1}`
+  readonly ip = `10.0.0.${++visitorCount}`
   id = ''
   token = ''
 
@@ -162,7 +162,7 @@ describe('решение покупателя', () => {
       from: state.id,
       decision,
       to: DECISIONS[decision],
-      allowed: state.choices.some((choice) => choice.to === DECISIONS[decision]),
+      allowed: state.choices.some((choice) => choice.decision === decision),
     })),
   ).filter(({ from, to }) => from !== to)
 

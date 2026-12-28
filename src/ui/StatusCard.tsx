@@ -1,20 +1,21 @@
 import { statusCopy } from '../model/copy.ts'
 import { tidy } from '../model/format.ts'
-import type { JourneyState, StateId } from '../model/journey.ts'
+import type { Decision } from '../model/decision.ts'
+import type { JourneyState } from '../model/journey.ts'
 import type { Order } from '../model/order.ts'
 
 interface Props {
   state: JourneyState
   order: Order
-  onChoose: (id: StateId) => void
+  onDecide: (decision: Decision) => void
 }
 
-export function StatusCard({ state, order, onChoose }: Props) {
+export function StatusCard({ state, order, onDecide }: Props) {
   const copy = statusCopy(state, order)
 
   return (
     <section className="card status" aria-labelledby="status-title">
-      <div className="status-text" aria-live="polite">
+      <div aria-live="polite">
         <h2 id="status-title">{tidy(copy.headline)}</h2>
         <p>{tidy(copy.now)}</p>
         <p className="status-next">
@@ -28,12 +29,12 @@ export function StatusCard({ state, order, onChoose }: Props) {
           <div className="action-buttons">
             {state.choices.map((choice, index) => (
               <button
-                key={choice.to}
+                key={choice.decision}
                 type="button"
                 className={
                   state.action === 'required' && index === 0 ? 'button button-main' : 'button'
                 }
-                onClick={() => onChoose(choice.to)}
+                onClick={() => onDecide(choice.decision)}
               >
                 {choice.label}
               </button>

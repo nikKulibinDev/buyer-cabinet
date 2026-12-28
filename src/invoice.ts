@@ -1,24 +1,20 @@
 import type { MouseEvent } from 'react'
 import { fetchInvoice } from './api.ts'
 
-/**
- * Скачивает счёт через API. Обычная ссылка не может передать токен в заголовке, поэтому нажатие
- * на неё перехватываем, а файл запрашиваем сами. Если не вышло, отдаём файл из сборки по той же ссылке.
- */
-export function downloadFromServer(event: MouseEvent) {
-  const link = (event.target as Element).closest<HTMLAnchorElement>('a[download]')
-  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return
+/** Обычная ссылка не может передать токен в заголовке, поэтому файл запрашиваем сами. */
+export async function downloadInvoice(event: MouseEvent<HTMLAnchorElement>) {
+  const opensInNewTab = event.ctrlKey || event.metaKey || event.shiftKey
+  if (opensInNewTab) return
   event.preventDefault()
-  void download(link.href, link.download)
-}
 
-async function download(fallbackHref: string, filename: string) {
+  const { href: bundledInvoice, download: filename } = event.currentTarget
   const file = await fetchInvoice().catch(() => null)
-  const url = file && URL.createObjectURL(file)
+  const fileUrl = file && URL.createObjectURL(file)
+
   const link = document.createElement('a')
-  link.href = url ?? fallbackHref
+  link.href = fileUrl ?? bundledInvoice
   link.download = filename
   link.click()
   // Сразу освобождать нельзя: браузер мог ещё не начать чтение.
-  if (url) setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  if (fileUrl) setTimeout(() => URL.revokeObjectURL(fileUrl), 60_000)
 }

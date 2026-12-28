@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DECISIONS, type Decision } from './model/decision.ts'
 import { getState, type StateId } from './model/journey.ts'
-import { order as staticOrder } from './model/order.ts'
+import { staticOrder } from './model/order.ts'
 
 /** Сервер в памяти. Настоящий проверяется отдельно, в server/test. */
 class FakeServer {

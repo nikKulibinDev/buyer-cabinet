@@ -14,18 +14,18 @@
   --pipe-ink: #97400f;
   --pipe-soft: #fcefe5;
 
-  /* Пять размеров текста на весь экран. Главный — заголовок статуса, остальное ему уступает. */
+  /* Пять размеров текста на весь экран. */
   --t-display: 48px;
   --t-sum: 36px;
   --t-title: 28px;
   --t-text: 18px;
   --t-small: 16px;
 
-  /* Отступы кратны восьми: внутри группы меньше, чем между группами. */
   --pad: 40px;
   --gap: 24px;
   --section: 56px;
   --radius: 20px;
+  --page-width: 1304px;
 
   color-scheme: light;
   font-family: 'Manrope Variable', system-ui, sans-serif;
@@ -91,8 +91,8 @@ p {
   display: flex;
   align-items: center;
   gap: 24px;
-  /* Тот же левый край, что у .page: на широком экране она стоит по центру. */
-  padding: 8px max(32px, calc((100% - 1304px) / 2 + 32px));
+  /* Тот же левый край, что у .page. */
+  padding: 8px max(32px, calc((100% - var(--page-width)) / 2 + 32px));
   background: var(--ink);
   color: #b9c6c1;
   font-size: var(--t-small);
@@ -142,7 +142,7 @@ p {
 /* Страница */
 
 .page {
-  max-width: 1304px;
+  max-width: var(--page-width);
   margin: 0 auto;
   padding: 40px 32px 48px;
 }
@@ -221,7 +221,6 @@ p {
   font-weight: 600;
 }
 
-/* Подложка есть только там, где без покупателя заявка не двинется. */
 .action-required {
   padding: 20px 24px;
   border-radius: 14px;
@@ -267,19 +266,17 @@ p {
 
 /* Оплата */
 
-.payment,
-.payment-side {
+.payment {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.payment {
   gap: 24px;
 }
 
 .payment-side {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .payment-head {
@@ -464,7 +461,7 @@ p {
   white-space: nowrap;
 }
 
-/* Ширины задаёт шапка. «Мы предлагаем» начинается на одной линии с реквизитами плательщика. */
+/* Ширины задаёт шапка. */
 th.cell-id {
   width: 84px;
 }
@@ -533,7 +530,7 @@ th.cell-eta {
   padding-left: 32px;
 }
 
-.table-queued th.cell-qty {
+.table-request th.cell-qty {
   width: 360px;
 }
 
@@ -561,6 +558,7 @@ th.cell-eta {
 
 .payer {
   display: grid;
+  /* Реквизиты стоят на одной линии с колонкой «Мы предлагаем» в таблице товаров. */
   grid-template-columns: calc(23% + 74px) minmax(0, 1fr);
 }
 
@@ -591,6 +589,65 @@ th.cell-eta {
 .payer dd {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* Сообщения о сервере */
+
+.server-loading {
+  padding: 96px 0;
+  text-align: center;
+}
+
+.server-notice {
+  /* Прилипает к низу экрана, но в конце страницы занимает своё место и не закрывает подвал. */
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.server-notice p {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  max-width: 640px;
+  margin: 0 16px 16px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 15px;
+  pointer-events: auto;
+}
+
+.server-notice button {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.server-notice button:focus-visible {
+  outline-color: #fff;
+}
+
+/* Быстрый ответ не должен мигать надписью: показываем её только через полсекунды. */
+.server-busy,
+.server-loading {
+  animation: server-appear 0s 0.5s both;
+}
+
+@keyframes server-appear {
+  from {
+    visibility: hidden;
+  }
 }
 
 /* Планшет и небольшой ноутбук: семь колонок таблицы уже тесны, строки становятся карточками. */
@@ -654,7 +711,7 @@ th.cell-eta {
       '.  .      qty   pending pending';
   }
 
-  .table-queued tbody tr {
+  .table-request tbody tr {
     grid-template-columns: 36px minmax(0, 1fr) auto;
     grid-template-areas: 'id client qty';
     padding-block: 16px;
@@ -881,13 +938,13 @@ th.cell-eta {
       '.  qty    pending pending';
   }
 
-  .table-queued tbody tr {
+  .table-request tbody tr {
     grid-template-columns: 28px minmax(0, 1fr) auto;
     grid-template-areas: 'id client qty';
     padding-block: 14px;
   }
 
-  .table-queued tbody .cell-qty {
+  .table-request tbody .cell-qty {
     align-self: start;
   }
 
@@ -896,7 +953,7 @@ th.cell-eta {
     padding-right: 0;
   }
 
-  .table-queued tbody .cell-client {
+  .table-request tbody .cell-client {
     padding-right: 16px;
   }
 

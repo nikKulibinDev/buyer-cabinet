@@ -8,7 +8,6 @@ const PROGRESS_LABEL: Record<StageProgress, string> = {
   next: 'Впереди',
 }
 
-/** Путь заявки как труба из пяти отрезков. Стоит отдельно от оплаты: это разные процессы. */
 export function Stages({ state }: { state: JourneyState }) {
   return (
     <section className="process" aria-labelledby="process-title">

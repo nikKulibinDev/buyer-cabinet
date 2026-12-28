@@ -1,4 +1,4 @@
-/** Настройки из переменных окружения. Описание каждой — в `.env.example`. */
+/** Описание переменных — в `.env.example`. */
 export function readConfig(env = process.env) {
   if (!env.DATABASE_URL) throw new Error('Не задана переменная DATABASE_URL')
   return {

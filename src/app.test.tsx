@@ -4,7 +4,7 @@ import raw from './data/order.json'
 import { statusCopy } from './model/copy.ts'
 import { positions, rub, tidy } from './model/format.ts'
 import { DEFAULT_STATE, getState, hasOffer, STATES, stageProgress, STAGES } from './model/journey.ts'
-import { etaFromPayment, isMatched, order, parseOrder, shippingGroups, totalKopecks } from './model/order.ts'
+import { allShipAfterPayment, isMatched, staticOrder as order, parseOrder, shippingGroups, totalKopecks } from './model/order.ts'
 import { Items } from './ui/Items.tsx'
 import { PaymentCard } from './ui/PaymentCard.tsx'
 import { StatusCard } from './ui/StatusCard.tsx'
@@ -49,10 +49,10 @@ describe('вёрстка текста', () => {
   })
 
   it('«после оплаты» уходит в заголовок, только если так у всех сроков', () => {
-    expect(etaFromPayment(order.items)).toBe(true)
+    expect(allShipAfterPayment(order.items)).toBe(true)
     const [first, ...rest] = order.items
     const other = { ...first, shippingEta: '3 дня' } as typeof first
-    expect(etaFromPayment([other, ...rest])).toBe(false)
+    expect(allShipAfterPayment([other, ...rest])).toBe(false)
   })
 })
 
@@ -84,7 +84,7 @@ describe.each(STATES)('экран: $demoLabel', (state) => {
   const items = text(renderToStaticMarkup(<Items state={state} order={order} />))
   const paymentHtml = renderToStaticMarkup(<PaymentCard state={state} order={order} />)
   const status = text(
-    renderToStaticMarkup(<StatusCard state={state} order={order} onChoose={() => {}} />),
+    renderToStaticMarkup(<StatusCard state={state} order={order} onDecide={() => {}} />),
   )
 
   it('неподобранная позиция не выглядит бесплатной или ошибкой', () => {

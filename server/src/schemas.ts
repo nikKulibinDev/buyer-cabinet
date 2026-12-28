@@ -2,7 +2,7 @@ import { Type, type Static } from 'typebox'
 import { DECISIONS, type Decision } from '../../src/model/decision.ts'
 import { STATES, type StateId } from '../../src/model/journey.ts'
 
-/** Схемы проверяют запросы, задают форму ответов и из них же собирается OpenAPI. */
+/** Эти же схемы проверяют запросы и собираются в OpenAPI. */
 
 export const State = Type.Unsafe<StateId>(
   Type.Enum(

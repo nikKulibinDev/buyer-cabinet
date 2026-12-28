@@ -1,4 +1,4 @@
-import { downloadFromServer } from './invoice.ts'
+import { downloadInvoice } from './invoice.ts'
 import { DemoBar } from './ui/DemoBar.tsx'
 import { Items } from './ui/Items.tsx'
 import { PayerCard } from './ui/PayerCard.tsx'
@@ -10,22 +10,26 @@ import { useJourney } from './useJourney.ts'
 
 export function App() {
   const journey = useJourney()
-  const { state, order, connection, choose, select } = journey
+  const { state, order, connection, decide, setDemoState } = journey
 
   if (connection === 'loading') return <LoadingPage />
 
   return (
     <>
-      <DemoBar current={state.id} onSelect={select} />
+      <DemoBar current={state.id} onSelect={setDemoState} />
       <div className="page">
         <header className="page-head">
           <h1>Заявка № {order.number}</h1>
           <p>{order.payer.name}</p>
         </header>
-        <main onClick={connection === 'online' ? downloadFromServer : undefined}>
+        <main>
           <div className="summary">
-            <StatusCard state={state} order={order} onChoose={choose} />
-            <PaymentCard state={state} order={order} />
+            <StatusCard state={state} order={order} onDecide={decide} />
+            <PaymentCard
+              state={state}
+              order={order}
+              onDownload={connection === 'online' ? downloadInvoice : undefined}
+            />
           </div>
           <Stages state={state} />
           <Items state={state} order={order} />

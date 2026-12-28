@@ -7,7 +7,7 @@ interface Props {
   onSelect: (id: StateId) => void
 }
 
-/** Инструмент проверяющего, а не часть кабинета: поэтому вынесен за страницу и другого цвета. */
+/** Инструмент проверяющего, а не часть кабинета. */
 export function DemoBar({ current, onSelect }: Props) {
   const list = useRef<HTMLDivElement>(null)
 

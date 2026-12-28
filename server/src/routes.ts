@@ -26,7 +26,7 @@ import {
 
 const INVOICES_DIR = join(import.meta.dirname, '../../public')
 
-/** Личность — это id заявки и токен к ней. В настоящем кабинете здесь была бы сессия покупателя. */
+/** В настоящем кабинете здесь была бы сессия покупателя. */
 function readAccess(request: FastifyRequest<{ Params: { id: string } }>): Access {
   const token = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1]
   if (!token) throw new ApiError(401, 'unauthorized', 'Нужен ключ доступа к заявке')
@@ -35,7 +35,6 @@ function readAccess(request: FastifyRequest<{ Params: { id: string } }>): Access
 
 const secured = { security: [{ token: [] }], params: OrderParams }
 
-/** API покупателя: только то, что покупателю действительно можно. */
 export const buyerRoutes: FastifyPluginAsyncTypebox<{ pool: Pool }> = async (app, { pool }) => {
   const tags = ['Покупатель']
 
@@ -108,7 +107,7 @@ export const buyerRoutes: FastifyPluginAsyncTypebox<{ pool: Pool }> = async (app
   )
 }
 
-/** Инструменты проверяющего. Подключаются только при DEMO_MODE=true. */
+/** Подключаются только при DEMO_MODE=true. */
 export const demoRoutes: FastifyPluginAsyncTypebox<{ pool: Pool }> = async (app, { pool }) => {
   const tags = ['Демо']
 

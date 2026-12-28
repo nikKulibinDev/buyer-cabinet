@@ -1,7 +1,6 @@
 const whole = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 })
 const exact = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2 })
 
-/** Деньги хранятся в целых копейках. Копейки показываем, только когда они есть. */
 export function rub(kopecks: number): string {
   const format = kopecks % 100 === 0 ? whole : exact
   return `${format.format(kopecks / 100)}\u00a0₽`
@@ -17,7 +16,7 @@ export function positions(count: number): string {
 }
 
 /** «2-3 рабочих дня» → «2–3 рабочих дня»: в диапазоне нужно тире. */
-export function eta(text: string): string {
+export function formatEta(text: string): string {
   return text.replace(/(\d)-(\d)/g, '$1–$2')
 }
 
