@@ -1,0 +1,827 @@
+:root {
+  --bg: #edf1ef;
+  --surface: #ffffff;
+  --ink: #14211d;
+  --muted: #55645e;
+  --line: #d9e0dd;
+  --main: #12594c;
+  --main-dark: #0d463b;
+  --main-soft: #e0eeea;
+  /* Рыже-коричневый наружных канализационных труб. Только для незакрытого и требующего внимания. */
+  --pipe: #c2571b;
+  --pipe-ink: #97400f;
+  --pipe-soft: #fcefe5;
+  --radius: 20px;
+
+  color-scheme: light;
+  font-family: 'Manrope Variable', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+dl,
+dd,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2 {
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--main);
+  outline-offset: 3px;
+}
+
+/* Демо-панель */
+
+.demo {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 32px;
+  background: var(--ink);
+  color: #b9c6c1;
+  font-size: 15px;
+  view-transition-name: demo;
+}
+
+.demo-title {
+  flex: none;
+}
+
+.demo-list {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.demo-list a {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.demo-list a:hover {
+  background: #2a3a35;
+}
+
+.demo-list a[aria-current] {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.demo-list a:focus-visible {
+  outline-color: #fff;
+  outline-offset: -3px;
+}
+
+/* Страница */
+
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 40px 32px 48px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-bottom: 24px;
+}
+
+.page-head h1 {
+  font-size: 34px;
+  font-variant-numeric: proportional-nums;
+  font-weight: 700;
+}
+
+.page-head p,
+.page-foot {
+  color: var(--muted);
+}
+
+.page-foot {
+  margin-top: 32px;
+  font-size: 15px;
+}
+
+.card {
+  padding: 32px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.card h2,
+.items-head h2 {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 20px;
+}
+
+/* Статус */
+
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.status h2 {
+  margin-bottom: 12px;
+  font-size: 30px;
+}
+
+.status-text {
+  max-width: 62ch;
+}
+
+.status-next {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.status-next b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.action p {
+  flex: 1 1 260px;
+  font-weight: 600;
+}
+
+.action-required {
+  background: var(--pipe-soft);
+  color: var(--pipe-ink);
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.button {
+  display: inline-block;
+  padding: 12px 20px;
+  border: 1.5px solid var(--main);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--main);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.button:hover {
+  background: var(--main-soft);
+}
+
+.button-main {
+  background: var(--main);
+  color: #fff;
+}
+
+.button-main:hover {
+  border-color: var(--main-dark);
+  background: var(--main-dark);
+}
+
+/* Этапы */
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: auto;
+  list-style: none;
+}
+
+.stage {
+  position: relative;
+  padding: 30px 12px 0 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.stage::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.stage:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 18px;
+  right: 0;
+  height: 2px;
+  background: var(--line);
+}
+
+.stage-done::before,
+.stage-done:not(:last-child)::after {
+  border-color: var(--main);
+  background: var(--main);
+}
+
+.stage-current::before {
+  border: 5px solid var(--main);
+}
+
+.stage-waiting::before {
+  border: 5px solid var(--pipe);
+}
+
+.stage-name,
+.stage-progress {
+  display: block;
+}
+
+.stage-name {
+  font-weight: 600;
+}
+
+.stage-progress {
+  color: var(--muted);
+}
+
+.stage-next .stage-name {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.stage-waiting .stage-progress {
+  color: var(--pipe-ink);
+}
+
+/* Оплата */
+
+.payment {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.payment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.badge-due {
+  background: var(--pipe-soft);
+  color: var(--pipe-ink);
+}
+
+.badge-paid {
+  background: var(--main-soft);
+  color: var(--main-dark);
+}
+
+.payment-sum strong {
+  display: block;
+  font-size: 42px;
+  font-variant-numeric: proportional-nums;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.payment-sum span,
+.payment-note,
+.payment-empty,
+.payment-hint {
+  color: var(--muted);
+}
+
+.payment-note,
+.payment-hint {
+  font-size: 15px;
+}
+
+.payment .button {
+  margin-top: auto;
+}
+
+/* Труба из десяти отрезков: недостающий обведён пунктиром. */
+.pipe {
+  display: flex;
+  gap: 4px;
+}
+
+.pipe i {
+  flex: 1;
+  height: 14px;
+  border: 1.5px dashed var(--pipe);
+  border-radius: 4px;
+}
+
+.pipe i.full {
+  border: 0;
+  background: var(--main);
+}
+
+.payment:has(.payment-empty) .pipe i {
+  border-color: #a9b7b1;
+}
+
+/* Товары */
+
+.items {
+  margin: 20px 0;
+  padding: 32px 0 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.items-head {
+  padding: 0 32px 20px;
+}
+
+.items-head p {
+  max-width: 75ch;
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 16px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 32px;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 32px;
+}
+
+.table th {
+  padding-block: 10px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cell-id {
+  width: 68px;
+  color: var(--muted);
+}
+
+.cell-client {
+  width: 25%;
+}
+
+.cell-offer {
+  width: 32%;
+}
+
+.offer-name {
+  display: block;
+  font-weight: 600;
+}
+
+.offer-sku,
+.offer-note {
+  display: block;
+  font-size: 15px;
+}
+
+.offer-sku {
+  color: var(--muted);
+}
+
+.offer-note {
+  margin-top: 4px;
+  color: var(--pipe-ink);
+}
+
+.cell-sum {
+  font-weight: 600;
+}
+
+.cell-eta {
+  width: 15%;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.row-pending {
+  background: var(--pipe-soft);
+}
+
+.row-pending .offer-pending {
+  color: var(--pipe-ink);
+  font-weight: 600;
+}
+
+.table .cell-pending {
+  padding-left: 32px;
+}
+
+.table-queued .offer-pending {
+  color: var(--muted);
+}
+
+.table-queued .cell-client {
+  width: 55%;
+}
+
+.table tfoot td {
+  padding-block: 20px;
+  border-top: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+.table tfoot .num {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.table tfoot td:last-child {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Плательщик */
+
+.payer {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 24px 48px;
+}
+
+.payer p {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.payer dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 32px;
+}
+
+.payer .wide {
+  grid-column: 1 / -1;
+}
+
+.payer dt {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.payer dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Планшет: таблица уже не помещается, строки становятся карточками. */
+
+@media (max-width: 1080px) {
+  .summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .table,
+  .table tbody,
+  .table tfoot {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: 28px repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      'id client client client'
+      '.  offer  offer  offer'
+      '.  qty    price  sum'
+      '.  eta    eta    eta';
+    gap: 12px;
+    padding: 22px 32px;
+  }
+
+  .table .row-pending {
+    grid-template-areas:
+      'id client  client  client'
+      '.  offer   offer   offer'
+      '.  pending pending pending'
+      '.  qty     qty     qty';
+  }
+
+  /* До подбора в строке мало данных: подписи не нужны, количество встаёт рядом с названием. */
+  .table-queued tbody tr {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'id client qty'
+      '.  offer  offer';
+    gap: 4px 12px;
+  }
+
+  .table.table-queued tbody td[data-label]::before {
+    content: none;
+  }
+
+  .table.table-queued tbody .cell-client {
+    width: auto;
+  }
+
+  .table tbody td,
+  .table tbody td:first-child,
+  .table tbody td:last-child,
+  .table tbody .cell-pending {
+    width: auto;
+    padding: 0;
+    text-align: left;
+  }
+
+  .table tbody .num {
+    text-align: left;
+  }
+
+  .cell-id {
+    grid-area: id;
+  }
+  .cell-client {
+    grid-area: client;
+  }
+  .cell-offer {
+    grid-area: offer;
+  }
+  .cell-qty {
+    grid-area: qty;
+  }
+  .cell-price {
+    grid-area: price;
+  }
+  .cell-sum {
+    grid-area: sum;
+  }
+  .cell-eta {
+    grid-area: eta;
+  }
+  .cell-pending {
+    grid-area: pending;
+    margin-top: -12px;
+  }
+
+  .cell-eta,
+  .table .num {
+    font-size: inherit;
+  }
+
+  .table tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 400;
+  }
+
+  .table tfoot tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 16px;
+    margin: 0 32px;
+    padding: 20px 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  .table tfoot td,
+  .table tfoot td:first-child,
+  .table tfoot td:last-child {
+    padding: 0;
+    border: 0;
+  }
+
+  .table tfoot td:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .demo {
+    display: block;
+    padding: 10px 0 10px 16px;
+  }
+
+  .demo-title {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+
+  .demo-list {
+    margin-left: -4px;
+    padding-right: 16px;
+  }
+
+  .page {
+    padding: 24px 12px 32px;
+  }
+
+  .page-head,
+  .page-foot {
+    padding: 0 8px;
+  }
+
+  .page-head h1 {
+    font-size: 28px;
+  }
+
+  .card {
+    padding: 24px 20px;
+  }
+
+  .status h2 {
+    font-size: 26px;
+  }
+
+  .summary {
+    gap: 12px;
+  }
+
+  .items {
+    margin: 12px 0;
+    padding-top: 24px;
+  }
+
+  .items-head {
+    padding: 0 20px 16px;
+  }
+
+  .table tbody tr {
+    grid-template-columns: 20px repeat(3, minmax(0, auto));
+    padding: 20px;
+  }
+
+  .table-queued tbody tr {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+
+  .table tfoot tr {
+    margin: 0 20px;
+  }
+
+  .action-buttons,
+  .action-buttons .button {
+    width: 100%;
+  }
+
+  .payment-sum strong {
+    font-size: 38px;
+  }
+
+  .stages {
+    grid-template-columns: 1fr;
+  }
+
+  .stage {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 0 18px 32px;
+  }
+
+  .stage:last-child {
+    padding-bottom: 0;
+  }
+
+  .stage::before {
+    top: 1px;
+  }
+
+  .stage:not(:last-child)::after {
+    top: 19px;
+    bottom: -1px;
+    left: 8px;
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+
+  .stage-progress {
+    flex: none;
+  }
+
+  .payer {
+    grid-template-columns: 1fr;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
