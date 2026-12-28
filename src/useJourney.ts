@@ -1,25 +1,62 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { getState, type JourneyState, type StateId } from './model/journey.ts'
+import {
+  hasApi,
+  openOrder,
+  RequestRefused,
+  sendDecision,
+  sendDemoState,
+  type ServerOrder,
+} from './api.ts'
+import { getState, STATES, type JourneyState, type StateId } from './model/journey.ts'
+import { order as staticOrder, type Order } from './model/order.ts'
 
-const read = () => getState(new URLSearchParams(window.location.search).get('state'))
+const urlState = () => new URLSearchParams(window.location.search).get('state')
 
 export const stateHref = (id: StateId) => `?state=${id}`
 
-/** Состояние заявки живёт в адресе: им можно поделиться, и работает кнопка «Назад». */
-export function useJourney(): [JourneyState, (id: StateId) => void] {
-  const [state, setState] = useState(read)
+/**
+ * static — адрес API не задан, работаем на данных из сборки;
+ * loading — первый запрос к серверу;
+ * online — заявка пришла с сервера;
+ * offline — сервер не ответил, показываем те же данные из сборки.
+ */
+export type Connection = 'static' | 'loading' | 'online' | 'offline'
 
-  useEffect(() => {
-    const onPopState = () => setState(read())
-    window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
-  }, [])
+export interface Journey {
+  state: JourneyState
+  order: Order
+  connection: Connection
+  /** Идёт запрос к серверу. */
+  busy: boolean
+  /** Почему сервер отклонил последнее действие. */
+  refusal: string
+  /** Решение покупателя. */
+  choose: (id: StateId) => void
+  /** Демо-переключатель. */
+  select: (id: StateId) => void
+  retry: () => void
+}
 
-  const go = useCallback((id: StateId) => {
-    if (read().id === id && window.location.search) return
-    window.history.pushState(null, '', stateHref(id))
-    const update = () => setState(getState(id))
+/** Состояние заявки повторяется в адресе: им можно поделиться, и работает кнопка «Назад». */
+export function useJourney(): Journey {
+  const [state, setState] = useState(() => getState(urlState()))
+  const [order, setOrder] = useState(staticOrder)
+  const [connection, setConnection] = useState<Connection>(hasApi() ? 'loading' : 'static')
+  const [busy, setBusy] = useState(false)
+  const [refusal, setRefusal] = useState('')
+
+  // Запросы идут строго по очереди: ответы на быстрые нажатия не обгонят друг друга.
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const online = useRef(false)
+
+  const show = useCallback((id: StateId, nextOrder: Order, nextConnection: Connection) => {
+    online.current = nextConnection === 'online'
+    const update = () => {
+      setState(getState(id))
+      setOrder(nextOrder)
+      setConnection(nextConnection)
+    }
     if (document.startViewTransition) {
       document.startViewTransition(() => flushSync(update))
     } else {
@@ -27,5 +64,80 @@ export function useJourney(): [JourneyState, (id: StateId) => void] {
     }
   }, [])
 
-  return [state, go]
+  const showFromServer = useCallback(
+    (result: ServerOrder) => {
+      if (urlState() !== result.state) {
+        window.history.replaceState(null, '', stateHref(result.state))
+      }
+      show(result.state, result.order, 'online')
+    },
+    [show],
+  )
+
+  const run = useCallback(
+    (request: () => Promise<ServerOrder>) => {
+      queue.current = queue.current.then(async () => {
+        setBusy(true)
+        setRefusal('')
+        try {
+          showFromServer(await request())
+        } catch (error) {
+          const refused = error instanceof RequestRefused
+          if (refused) setRefusal(error.message)
+
+          if (!refused || !online.current) {
+            // Сервер не ответил: кабинет остаётся рабочим на данных из сборки.
+            show(getState(urlState()).id, staticOrder, 'offline')
+          } else {
+            // Экран разошёлся с сервером: показываем то, что есть на самом деле.
+            const actual = await openOrder().catch(() => null)
+            if (actual) showFromServer(actual)
+          }
+        } finally {
+          setBusy(false)
+        }
+      })
+    },
+    [show, showFromServer],
+  )
+
+  const connect = useCallback(() => {
+    run(async () => {
+      const opened = await openOrder()
+      // Ссылка `?state=` обещает конкретное состояние, поэтому она важнее сохранённого.
+      const wanted = STATES.find((s) => s.id === urlState())?.id
+      return wanted && wanted !== opened.state ? sendDemoState(wanted) : opened
+    })
+  }, [run])
+
+  /** Переводит заявку в состояние: через сервер, а без него — только на экране. */
+  const apply = useCallback(
+    (id: StateId, request: () => Promise<ServerOrder>) => {
+      if (online.current) run(request)
+      else show(id, staticOrder, hasApi() ? 'offline' : 'static')
+    },
+    [run, show],
+  )
+
+  const go = (id: StateId, request: () => Promise<ServerOrder>) => {
+    if (urlState() !== id) window.history.pushState(null, '', stateHref(id))
+    apply(id, request)
+  }
+  const select = (id: StateId) => go(id, () => sendDemoState(id))
+  const choose = (id: StateId) => go(id, () => sendDecision(id, state.id))
+
+  useEffect(() => {
+    if (hasApi()) connect()
+  }, [connect])
+
+  useEffect(() => {
+    const onPopState = () => {
+      const { id } = getState(urlState())
+      apply(id, () => sendDemoState(id))
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [apply])
+
+  return { state, order, connection, busy, refusal, choose, select, retry: connect }
 }

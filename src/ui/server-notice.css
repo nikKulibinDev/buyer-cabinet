@@ -1,0 +1,53 @@
+.server-loading {
+  padding: 96px 0;
+  text-align: center;
+}
+
+.server-notice {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.server-notice p {
+  max-width: 640px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: var(--ink, #14211d);
+  color: #fff;
+  font-size: 15px;
+  pointer-events: auto;
+}
+
+.server-notice button {
+  margin-left: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.server-notice button:focus-visible {
+  outline-color: #fff;
+}
+
+/* Быстрый ответ не должен мигать надписью: показываем её только через полсекунды. */
+.server-busy,
+.server-loading {
+  animation: server-appear 0s 0.5s both;
+}
+
+@keyframes server-appear {
+  from {
+    visibility: hidden;
+  }
+}
