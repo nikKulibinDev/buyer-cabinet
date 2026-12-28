@@ -1,0 +1,1753 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Кабинет покупателя",
+    "version": "1.0.0",
+    "description": "Сначала создайте свою копию заявки: `POST /api/demo/orders`. Ответ содержит `id` и `token`, остальные запросы принимают токен в заголовке `Authorization: Bearer …`."
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {}
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Сервер работает и видит базу",
+        "tags": [
+          "Служебное"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "get": {
+        "summary": "Заявка целиком",
+        "tags": [
+          "Покупатель"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "number",
+                    "state",
+                    "payer",
+                    "items",
+                    "invoice",
+                    "expiresAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "received",
+                        "matching",
+                        "decision",
+                        "agreed",
+                        "paid",
+                        "shipped"
+                      ],
+                      "description": "Состояние заявки"
+                    },
+                    "payer": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "inn",
+                        "kpp",
+                        "address",
+                        "email"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "inn": {
+                          "type": "string"
+                        },
+                        "kpp": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "status",
+                              "id",
+                              "clientName",
+                              "quantity",
+                              "unit",
+                              "supplierName",
+                              "supplierSku",
+                              "unitPriceKopecks",
+                              "lineTotalKopecks",
+                              "shippingEta"
+                            ],
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "matched"
+                                ]
+                              },
+                              "id": {
+                                "type": "integer",
+                                "description": "Номер позиции в заявке"
+                              },
+                              "clientName": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "unit": {
+                                "type": "string"
+                              },
+                              "supplierName": {
+                                "type": "string"
+                              },
+                              "supplierSku": {
+                                "type": "string"
+                              },
+                              "unitPriceKopecks": {
+                                "type": "integer",
+                                "description": "Деньги в целых копейках"
+                              },
+                              "lineTotalKopecks": {
+                                "type": "integer",
+                                "description": "Деньги в целых копейках"
+                              },
+                              "shippingEta": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "status",
+                              "id",
+                              "clientName",
+                              "quantity",
+                              "unit"
+                            ],
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "pending"
+                                ]
+                              },
+                              "id": {
+                                "type": "integer",
+                                "description": "Номер позиции в заявке"
+                              },
+                              "clientName": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "unit": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "Предложения нет, поэтому нет и полей с ценой"
+                          }
+                        ]
+                      }
+                    },
+                    "invoice": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "filename",
+                            "totalKopecks"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "string"
+                            },
+                            "filename": {
+                              "type": "string"
+                            },
+                            "totalKopecks": {
+                              "type": "integer",
+                              "description": "Деньги в целых копейках"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Когда копия заявки будет удалена"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/decision": {
+      "post": {
+        "summary": "Решение покупателя по составу",
+        "tags": [
+          "Покупатель"
+        ],
+        "description": "Допустимость перехода проверяет сервер. Повтор того же решения возвращает 200 и ничего не меняет.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "decision",
+                  "expectedState"
+                ],
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "continue",
+                      "keep_searching"
+                    ],
+                    "description": "continue — продолжить с подобранными позициями, keep_searching — искать дальше"
+                  },
+                  "expectedState": {
+                    "enum": [
+                      "received",
+                      "matching",
+                      "decision",
+                      "agreed",
+                      "paid",
+                      "shipped"
+                    ],
+                    "description": "Состояние, которое покупатель видел на экране, когда принимал решение"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "number",
+                    "state",
+                    "payer",
+                    "items",
+                    "invoice",
+                    "expiresAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "received",
+                        "matching",
+                        "decision",
+                        "agreed",
+                        "paid",
+                        "shipped"
+                      ],
+                      "description": "Состояние заявки"
+                    },
+                    "payer": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "inn",
+                        "kpp",
+                        "address",
+                        "email"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "inn": {
+                          "type": "string"
+                        },
+                        "kpp": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "status",
+                              "id",
+                              "clientName",
+                              "quantity",
+                              "unit",
+                              "supplierName",
+                              "supplierSku",
+                              "unitPriceKopecks",
+                              "lineTotalKopecks",
+                              "shippingEta"
+                            ],
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "matched"
+                                ]
+                              },
+                              "id": {
+                                "type": "integer",
+                                "description": "Номер позиции в заявке"
+                              },
+                              "clientName": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "unit": {
+                                "type": "string"
+                              },
+                              "supplierName": {
+                                "type": "string"
+                              },
+                              "supplierSku": {
+                                "type": "string"
+                              },
+                              "unitPriceKopecks": {
+                                "type": "integer",
+                                "description": "Деньги в целых копейках"
+                              },
+                              "lineTotalKopecks": {
+                                "type": "integer",
+                                "description": "Деньги в целых копейках"
+                              },
+                              "shippingEta": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "status",
+                              "id",
+                              "clientName",
+                              "quantity",
+                              "unit"
+                            ],
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "pending"
+                                ]
+                              },
+                              "id": {
+                                "type": "integer",
+                                "description": "Номер позиции в заявке"
+                              },
+                              "clientName": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "unit": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "Предложения нет, поэтому нет и полей с ценой"
+                          }
+                        ]
+                      }
+                    },
+                    "invoice": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "filename",
+                            "totalKopecks"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "string"
+                            },
+                            "filename": {
+                              "type": "string"
+                            },
+                            "totalKopecks": {
+                              "type": "integer",
+                              "description": "Деньги в целых копейках"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Когда копия заявки будет удалена"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/invoice": {
+      "get": {
+        "summary": "Счёт в PDF",
+        "tags": [
+          "Покупатель"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/events": {
+      "get": {
+        "summary": "История состояний",
+        "tags": [
+          "Покупатель"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "at",
+                      "actor",
+                      "from",
+                      "to"
+                    ],
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "actor": {
+                        "enum": [
+                          "system",
+                          "buyer",
+                          "demo"
+                        ]
+                      },
+                      "from": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "received",
+                              "matching",
+                              "decision",
+                              "agreed",
+                              "paid",
+                              "shipped"
+                            ],
+                            "description": "Состояние заявки"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "to": {
+                        "enum": [
+                          "received",
+                          "matching",
+                          "decision",
+                          "agreed",
+                          "paid",
+                          "shipped"
+                        ],
+                        "description": "Состояние заявки"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/orders": {
+      "post": {
+        "summary": "Создать свою копию учебной заявки",
+        "tags": [
+          "Демо"
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "token",
+                    "order"
+                  ],
+                  "properties": {
+                    "token": {
+                      "type": "string",
+                      "description": "Ключ доступа к заявке. Показывается один раз"
+                    },
+                    "order": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "number",
+                        "state",
+                        "payer",
+                        "items",
+                        "invoice",
+                        "expiresAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "number": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "received",
+                            "matching",
+                            "decision",
+                            "agreed",
+                            "paid",
+                            "shipped"
+                          ],
+                          "description": "Состояние заявки"
+                        },
+                        "payer": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "inn",
+                            "kpp",
+                            "address",
+                            "email"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "inn": {
+                              "type": "string"
+                            },
+                            "kpp": {
+                              "type": "string"
+                            },
+                            "address": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "status",
+                                  "id",
+                                  "clientName",
+                                  "quantity",
+                                  "unit",
+                                  "supplierName",
+                                  "supplierSku",
+                                  "unitPriceKopecks",
+                                  "lineTotalKopecks",
+                                  "shippingEta"
+                                ],
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "matched"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "integer",
+                                    "description": "Номер позиции в заявке"
+                                  },
+                                  "clientName": {
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "type": "integer"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  },
+                                  "supplierName": {
+                                    "type": "string"
+                                  },
+                                  "supplierSku": {
+                                    "type": "string"
+                                  },
+                                  "unitPriceKopecks": {
+                                    "type": "integer",
+                                    "description": "Деньги в целых копейках"
+                                  },
+                                  "lineTotalKopecks": {
+                                    "type": "integer",
+                                    "description": "Деньги в целых копейках"
+                                  },
+                                  "shippingEta": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "status",
+                                  "id",
+                                  "clientName",
+                                  "quantity",
+                                  "unit"
+                                ],
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "integer",
+                                    "description": "Номер позиции в заявке"
+                                  },
+                                  "clientName": {
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "type": "integer"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  }
+                                },
+                                "description": "Предложения нет, поэтому нет и полей с ценой"
+                              }
+                            ]
+                          }
+                        },
+                        "invoice": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "number",
+                                "filename",
+                                "totalKopecks"
+                              ],
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "filename": {
+                                  "type": "string"
+                                },
+                                "totalKopecks": {
+                                  "type": "integer",
+                                  "description": "Деньги в целых копейках"
+                                }
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Когда копия заявки будет удалена"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/orders/{id}/state": {
+      "put": {
+        "summary": "Поставить любое состояние",
+        "tags": [
+          "Демо"
+        ],
+        "description": "Заменяет действия поставщика и бухгалтерии, правила переходов не проверяет.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "received",
+                      "matching",
+                      "decision",
+                      "agreed",
+                      "paid",
+                      "shipped"
+                    ],
+                    "description": "Состояние заявки"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "number",
+                    "state",
+                    "payer",
+                    "items",
+                    "invoice",
+                    "expiresAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "received",
+                        "matching",
+                        "decision",
+                        "agreed",
+                        "paid",
+                        "shipped"
+                      ],
+                      "description": "Состояние заявки"
+                    },
+                    "payer": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "inn",
+                        "kpp",
+                        "address",
+                        "email"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "inn": {
+                          "type": "string"
+                        },
+                        "kpp": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "status",
+                              "id",
+                              "clientName",
+                              "quantity",
+                              "unit",
+                              "supplierName",
+                              "supplierSku",
+                              "unitPriceKopecks",
+                              "lineTotalKopecks",
+                              "shippingEta"
+                            ],
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "matched"
+                                ]
+                              },
+                              "id": {
+                                "type": "integer",
+                                "description": "Номер позиции в заявке"
+                              },
+                              "clientName": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "unit": {
+                                "type": "string"
+                              },
+                              "supplierName": {
+                                "type": "string"
+                              },
+                              "supplierSku": {
+                                "type": "string"
+                              },
+                              "unitPriceKopecks": {
+                                "type": "integer",
+                                "description": "Деньги в целых копейках"
+                              },
+                              "lineTotalKopecks": {
+                                "type": "integer",
+                                "description": "Деньги в целых копейках"
+                              },
+                              "shippingEta": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "status",
+                              "id",
+                              "clientName",
+                              "quantity",
+                              "unit"
+                            ],
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "pending"
+                                ]
+                              },
+                              "id": {
+                                "type": "integer",
+                                "description": "Номер позиции в заявке"
+                              },
+                              "clientName": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "unit": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "Предложения нет, поэтому нет и полей с ценой"
+                          }
+                        ]
+                      }
+                    },
+                    "invoice": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "filename",
+                            "totalKopecks"
+                          ],
+                          "properties": {
+                            "number": {
+                              "type": "string"
+                            },
+                            "filename": {
+                              "type": "string"
+                            },
+                            "totalKopecks": {
+                              "type": "integer",
+                              "description": "Деньги в целых копейках"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Когда копия заявки будет удалена"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "examples": [
+                        "transition_not_allowed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "examples": [
+                        "Заявка уже изменилась"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
