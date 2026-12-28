@@ -58,7 +58,8 @@ export function useJourney(): Journey {
       setConnection(nextConnection)
     }
     if (document.startViewTransition) {
-      document.startViewTransition(() => flushSync(update))
+      // Браузер вправе пропустить анимацию, например в скрытой вкладке. Экран обновится всё равно.
+      document.startViewTransition(() => flushSync(update)).ready.catch(() => {})
     } else {
       update()
     }

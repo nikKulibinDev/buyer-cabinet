@@ -7,7 +7,8 @@ const apiUrl = (): string => (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/
 
 export const hasApi = () => apiUrl() !== ''
 
-const TIMEOUT_MS = 6_000
+/** Дольше ждать незачем: без ответа кабинет откроется на статических данных. */
+const TIMEOUT_MS = 4_000
 const STORAGE_KEY = 'buyer-cabinet'
 
 /** Сервер понял запрос и отказал. Сбой сети и ошибки 5xx сюда не попадают. */
